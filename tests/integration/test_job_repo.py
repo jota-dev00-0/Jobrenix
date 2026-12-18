@@ -1,0 +1,72 @@
+import os
+from datetime import UTC, datetime
+
+import pytest
+
+from domain.enums import JobVerificationStatus
+from domain.models import Job
+from infra.db.migrations.init_db import init_db
+from infra.db.session import get_sessionmaker
+from infra.repositories.job_repo import JobRepository
+
+
+def _job(
+    job_id: str,
+    dedupe_key: str,
+    source: str = "tavily",
+    workspace_id: str = "ws-jobs",
+) -> Job:
+    return Job(
+        id=job_id,
+        workspace_id=workspace_id,
+        source=source,
+        source_url="https://example.com/job",
+        collected_at=datetime(2026, 1, 1, tzinfo=UTC),
+        title="Python Dev",
+        company="Acme",
+        status=JobVerificationStatus.UNVERIFIED,
+        dedupe_key=dedupe_key,
+        raw_metadata={"sources": [source]},
+    )
+
+
+@pytest.mark.integration
+def test_job_repo_upsert_is_idempotent() -> None:
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        pytest.skip("DATABASE_URL not set")
+    init_db(url)
+    Session = get_sessionmaker(url)
+    with Session() as session:
+        repo = JobRepository(session)
+        ws = "ws-jobs-idem"
+        repo.upsert(_job("j1", "dk1", "tavily", workspace_id=ws))
+        repo.upsert(_job("j2", "dk1", "radar_empregos", workspace_id=ws))
+        jobs = repo.list_jobs(workspace_id=ws)
+        assert len(jobs) == 1
+        assert sorted(jobs[0].raw_metadata["sources"]) == ["radar_empregos", "tavily"]
+
+
+@pytest.mark.integration
+def test_job_repo_filters_by_status() -> None:
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        pytest.skip("DATABASE_URL not set")
+    init_db(url)
+    Session = get_sessionmaker(url)
+    with Session() as session:
+        repo = JobRepository(session)
+        ws = "ws-jobs-filter"
+        repo.upsert(
+            _job("j10", "dk10", workspace_id=ws).model_copy(
+                update={"status": JobVerificationStatus.ACTIVE}
+            )
+        )
+        repo.upsert(
+            _job("j11", "dk11", workspace_id=ws).model_copy(
+                update={"status": JobVerificationStatus.EXPIRED}
+            )
+        )
+        active = repo.list_jobs(workspace_id=ws, status="active")
+        assert len(active) == 1
+        assert all(j.status == JobVerificationStatus.ACTIVE for j in active)

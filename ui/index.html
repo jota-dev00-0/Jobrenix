@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Career Agent — MVP local</title>
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>AI Career Agent</h1>
+    <p class="subtitle">Agente local de busca de vagas e personalização de currículo</p>
+  </header>
+
+  <main class="app">
+    <section id="view-profile" class="view">
+      <h2>Perfil (Master Resume)</h2>
+      <div class="card">
+        <p>Importe um currículo em PDF/DOCX (máx. 10 MB). O sistema valida o arquivo e extrai o perfil.</p>
+        <form id="form-import" class="form-inline">
+          <label for="file-path">Caminho do arquivo local</label>
+          <input id="file-path" name="file_path" type="text" placeholder="/caminho/para/curriculo.pdf" required />
+          <button type="submit">Importar</button>
+        </form>
+        <div id="profile-result" class="result"></div>
+      </div>
+    </section>
+
+    <section id="view-search" class="view">
+      <h2>Busca de vagas</h2>
+      <div class="card">
+        <p>Busque vagas por cargo e localização usando fontes autorizadas.</p>
+        <form id="form-search" class="form-grid">
+          <label>Cargo <input name="title" required /></label>
+          <label>Localização <input name="location" /></label>
+          <button type="submit">Buscar</button>
+        </form>
+        <div id="search-result" class="result"></div>
+      </div>
+    </section>
+
+    <section id="view-jobs" class="view">
+      <h2>Vagas e análise</h2>
+      <div class="card">
+        <p>Selecione uma vaga para analisar e ver requisitos, correspondências e lacunas.</p>
+        <ul id="job-list" class="job-list"></ul>
+        <div id="analysis-result" class="result"></div>
+      </div>
+    </section>
+
+    <section id="view-draft" class="view">
+      <h2>Rascunho e aprovação</h2>
+      <div class="card">
+        <p>Gere um rascunho para a vaga selecionada, valide e aprove antes de exportar.</p>
+        <form id="form-generate" class="form-inline">
+          <input id="draft-profile-id" name="profile_id" type="text" placeholder="profile_id" required />
+          <input id="draft-job-id" name="job_id" type="text" placeholder="job_id" required />
+          <button type="submit">Gerar rascunho</button>
+        </form>
+        <div id="draft-result" class="result"></div>
+      </div>
+    </section>
+
+    <section id="view-export" class="view">
+      <h2>Exportação</h2>
+      <div class="card">
+        <p>Aprovação explícita é obrigatória antes da exportação em PDF, MD e DOCX.</p>
+        <form id="form-approve" class="form-inline">
+          <input id="approve-draft-id" name="draft_id" type="text" placeholder="draft_id" required />
+          <button type="submit">Aprovar</button>
+        </form>
+        <div id="export-result" class="result"></div>
+      </div>
+    </section>
+
+    <nav class="tab-nav">
+      <button class="tab active" data-view="profile">Perfil</button>
+      <button class="tab" data-view="search">Busca</button>
+      <button class="tab" data-view="jobs">Vagas</button>
+      <button class="tab" data-view="draft">Rascunho</button>
+      <button class="tab" data-view="export">Exportação</button>
+    </nav>
+  </main>
+
+  <p class="foot-note">Interface de apoio local. Segredos e credenciais são configurados apenas no backend.</p>
+  <script src="/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+weights:
+  required_skill: 2.0
+  responsibility: 1.0
+  nice_to_have: 0.5
+thresholds:
+  strong: 0.75
+  partial: 0.4

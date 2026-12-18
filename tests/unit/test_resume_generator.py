@@ -1,0 +1,117 @@
+from datetime import UTC, datetime
+
+from domain.enums import EvidenceSourceType
+from domain.models import CandidateEvidence, CandidateProfile, Contact, Experience, Job
+from services.job_analyzer import JobAnalysis
+from services.resume_generator import generate_resume_draft
+from services.skill_loader import load_skill
+
+
+class FakeLLM:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def generate_structured(self, *, prompt: str, schema: dict) -> dict:
+        return self.payload
+
+
+def _profile() -> CandidateProfile:
+    return CandidateProfile(
+        id="p1",
+        workspace_id="ws1",
+        version=1,
+        confirmed=True,
+        contact=Contact(full_name="Jane"),
+        summary="Backend dev",
+        experiences=[Experience(company="Acme", role="Python Dev", achievements=["Built APIs"])],
+        skills=["Python", "FastAPI"],
+    )
+
+
+def _job() -> Job:
+    return Job(
+        id="j1",
+        workspace_id="ws1",
+        source="tavily",
+        source_url="https://example.com/job",
+        collected_at=datetime(2026, 1, 1, tzinfo=UTC),
+        title="Backend Engineer",
+        company="Acme",
+        requirements=["Python", "Kubernetes"],
+        dedupe_key="dk",
+        raw_metadata={},
+    )
+
+
+def _analysis() -> JobAnalysis:
+    return JobAnalysis(
+        role="Backend Engineer",
+        company="Acme",
+        seniority=None,
+        responsibilities=["Build APIs"],
+        required_skills=["Python", "Kubernetes"],
+        nice_to_have=[],
+    )
+
+
+def _evidence() -> list[CandidateEvidence]:
+    return [
+        CandidateEvidence(
+            id="e1",
+            workspace_id="ws1",
+            profile_version=1,
+            claim="Built APIs with Python and FastAPI at Acme",
+            source_type=EvidenceSourceType.RESUME,
+            source_ref="resume.pdf#exp1",
+            verified=True,
+        )
+    ]
+
+
+def test_generator_keeps_evidence_and_moves_unproven_to_gaps() -> None:
+    llm = FakeLLM(
+        {
+            "content": {
+                "target_role": "Backend Engineer",
+                "summary": "Python dev",
+                "experiences": [
+                    {
+                        "company": "Acme",
+                        "role": "Python Dev",
+                        "achievements": ["Built APIs"],
+                    },
+                    {"company": "FakeCorp", "role": "CTO", "achievements": ["Invented"]},
+                ],
+                "skills": ["Python", "Kubernetes", "Go"],
+            }
+        }
+    )
+    draft = generate_resume_draft(
+        profile=_profile(),
+        job=_job(),
+        analysis=_analysis(),
+        evidence=_evidence(),
+        skill=load_skill("skills/career_resume_optimizer/SKILL.md"),
+        llm=llm,
+    )
+    assert draft.evidence_refs == ["e1"]
+    assert "Python" in draft.content.skills
+    assert "Kubernetes" not in draft.content.skills
+    assert any("Kubernetes" in g or "skill_without_evidence:Kubernetes" in g for g in draft.gaps)
+    assert all(exp.company != "FakeCorp" for exp in draft.content.experiences)
+    assert any("experience_without_evidence" in g for g in draft.gaps)
+
+
+def test_generator_does_not_mutate_profile() -> None:
+    profile = _profile()
+    before = profile.model_dump()
+    llm = FakeLLM({"content": {"target_role": "Backend", "summary": "x", "skills": ["Python"]}})
+    generate_resume_draft(
+        profile=profile,
+        job=_job(),
+        analysis=_analysis(),
+        evidence=_evidence(),
+        skill=load_skill("skills/career_resume_optimizer/SKILL.md"),
+        llm=llm,
+    )
+    assert profile.model_dump() == before
