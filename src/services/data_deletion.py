@@ -8,8 +8,13 @@ from sqlalchemy.orm import Session
 
 from core.workspace import WorkspaceContext
 from infra.db.models import (
+    ApplicationRecordDB,
     AuditRecord,
+    DraftRecord,
+    EvidenceEmbeddingRecord,
     EvidenceRecord,
+    ExportRecord,
+    JobRecord,
     ProfileRecord,
     SkillExecutionRecord,
     ToolExecutionRecord,
@@ -30,8 +35,13 @@ def delete_workspace_data(
     *, session: Session, workspace: WorkspaceContext, workspace_id: str
 ) -> None:
     for model in (
+        EvidenceEmbeddingRecord,
         EvidenceRecord,
         ProfileRecord,
+        JobRecord,
+        DraftRecord,
+        ExportRecord,
+        ApplicationRecordDB,
         ToolExecutionRecord,
         SkillExecutionRecord,
         AuditRecord,

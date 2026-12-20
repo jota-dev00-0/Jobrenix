@@ -111,3 +111,49 @@ class EvidenceEmbeddingRecord(Base):
     source_ref: Mapped[str] = mapped_column(String(256))
     embedding: Mapped[list[float]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class DraftRecord(Base):
+    __tablename__ = "drafts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(128), index=True)
+    profile_id: Mapped[str] = mapped_column(String(64), index=True)
+    profile_version: Mapped[int] = mapped_column(Integer)
+    job_id: Mapped[str] = mapped_column(String(64), index=True)
+    skill_name: Mapped[str] = mapped_column(String(128))
+    skill_version_hash: Mapped[str] = mapped_column(String(128))
+    content_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    evidence_refs_json: Mapped[list] = mapped_column(JSON, default=list)
+    gaps_json: Mapped[list] = mapped_column(JSON, default=list)
+    validation_status: Mapped[str] = mapped_column(String(32), default="pending")
+    validation_issues_json: Mapped[list] = mapped_column(JSON, default=list)
+    approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class ApplicationRecordDB(Base):
+    __tablename__ = "applications"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(128), index=True)
+    job_id: Mapped[str] = mapped_column(String(64), index=True)
+    draft_id: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(32), default="applied")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ExportRecord(Base):
+    __tablename__ = "exports"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(128), index=True)
+    draft_id: Mapped[str] = mapped_column(String(64), index=True)
+    format: Mapped[str] = mapped_column(String(16))
+    path: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

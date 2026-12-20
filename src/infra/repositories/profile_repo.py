@@ -12,7 +12,9 @@ class ProfileRepository:
     def __init__(self, session: Session):
         self.session = session
 
-    def save_confirmed_profile(self, profile: CandidateProfile) -> CandidateProfile:
+    def save_profile(
+        self, profile: CandidateProfile, *, confirmed: bool = False
+    ) -> CandidateProfile:
         existing = self.session.scalar(
             select(ProfileRecord)
             .where(
@@ -23,18 +25,33 @@ class ProfileRepository:
         )
         next_version = 1 if existing is None else existing.version + 1
         payload = profile.model_copy(
-            update={"version": next_version, "confirmed": True}
+            update={"version": next_version, "confirmed": confirmed}
         ).model_dump(mode="json")
         record = ProfileRecord(
             workspace_id=profile.workspace_id,
             profile_id=profile.id,
             version=next_version,
-            confirmed=True,
+            confirmed=confirmed,
             payload_json=payload,
         )
         self.session.add(record)
-        self.session.commit()
+        self.session.flush()
         return CandidateProfile.model_validate(payload)
+
+    def save_confirmed_profile(self, profile: CandidateProfile) -> CandidateProfile:
+        saved = self.save_profile(profile, confirmed=True)
+        self.session.commit()
+        return saved
+
+    def confirm_profile(self, *, workspace_id: str, profile_id: str) -> CandidateProfile | None:
+        latest = self.get_latest(workspace_id=workspace_id, profile_id=profile_id)
+        if latest is None:
+            return None
+        if latest.confirmed:
+            return latest
+        saved = self.save_profile(latest, confirmed=True)
+        self.session.commit()
+        return saved
 
     def get_latest(self, *, workspace_id: str, profile_id: str) -> CandidateProfile | None:
         record = self.session.scalar(

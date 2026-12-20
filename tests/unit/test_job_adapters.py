@@ -1,13 +1,15 @@
 import httpx
 
+from core.config import Settings
 from infra.sources.base import JobSearchQuery
-from infra.sources.brightdata import BrightDataSource
+from infra.sources.jooble import JoobleSource
 from infra.sources.radar import RadarEmpregosSource
+from infra.sources.serpapi import SerpApiJobsSource
 from infra.sources.tavily import TavilySource
 
 
 def test_tavily_not_configured() -> None:
-    source = TavilySource(api_key=None)
+    source = TavilySource(api_key="")
     assert source.configured() is False
 
 
@@ -37,43 +39,173 @@ def test_tavily_search_maps_results() -> None:
     assert str(out[0].source_url) == "https://example.com/1"
 
 
-def test_brightdata_search_maps_results() -> None:
+def test_jooble_search_maps_results() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["Authorization"] == "Bearer bkey"
+        assert request.url == httpx.URL("https://br.jooble.org/api/jkey")
+        body = request.read().decode()
+        assert "Python" in body
+        assert "Remote" in body
         return httpx.Response(
             200,
             json={
+                "totalCount": 1,
                 "jobs": [
                     {
-                        "title": "Backend",
-                        "url": "https://jobs.example/2",
+                        "id": 99,
+                        "title": "Python Dev",
+                        "location": "Remote",
+                        "snippet": "Build APIs with Python and FastAPI.",
+                        "salary": "10000",
+                        "source": "example.com",
+                        "type": "Full-time",
+                        "link": "https://jobs.example/2",
                         "company": "Acme",
+                        "updated": "2026-12-01T10:00:00Z",
+                    }
+                ],
+            },
+        )
+
+    source = JoobleSource(api_key="jkey", transport=httpx.MockTransport(handler))
+    out = source.search(JobSearchQuery(role="Python", location="Remote", limit=5))
+    assert out[0].source == "jooble"
+    assert out[0].company == "Acme"
+    assert out[0].description == "Build APIs with Python and FastAPI."
+    assert str(out[0].source_url) == "https://jobs.example/2"
+    assert out[0].posted_at == "2026-12-01T10:00:00Z"
+
+
+def test_jooble_uses_configured_regional_domain() -> None:
+    hosts: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        hosts.append(request.url.host)
+        return httpx.Response(200, json={"jobs": []})
+
+    source = JoobleSource(
+        api_key="jkey",
+        settings=Settings(jooble_domain="https://uk.jooble.org/"),
+        transport=httpx.MockTransport(handler),
+    )
+    source.search(JobSearchQuery(role="Python", limit=5))
+    assert hosts == ["uk.jooble.org"]
+
+
+def test_serpapi_search_maps_descriptive_results() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.copy_with(query=None) == httpx.URL("https://serpapi.com/search.json")
+        assert request.url.params["engine"] == "google_jobs"
+        assert request.url.params["q"] == "Python senior remoto"
+        assert request.url.params["api_key"] == "skey"
+        assert request.url.params["location"] == "Brazil"
+        return httpx.Response(
+            200,
+            json={
+                "jobs_results": [
+                    {
+                        "title": "Senior Python Engineer",
+                        "company_name": "Acme",
+                        "location": "São Paulo, SP",
+                        "via": "via LinkedIn",
+                        "description": "Work on backend systems.",
+                        "job_highlights": [
+                            {"title": "Qualifications", "items": ["Python", "FastAPI"]},
+                            {"title": "Responsibilities", "items": ["Build APIs"]},
+                        ],
+                        "detected_extensions": {
+                            "posted_at": "2 days ago",
+                            "schedule_type": "Full-time",
+                            "work_from_home": True,
+                        },
+                        "apply_options": [
+                            {"title": "LinkedIn", "link": "https://linkedin.com/jobs/view/1"}
+                        ],
+                        "job_id": "abc123",
                     }
                 ]
             },
         )
 
-    source = BrightDataSource(api_key="bkey", transport=httpx.MockTransport(handler))
-    out = source.search(JobSearchQuery(role="Backend"))
+    source = SerpApiJobsSource(
+        api_key="skey",
+        transport=httpx.MockTransport(handler),
+        settings=Settings(serpapi_gl="br", serpapi_hl="pt"),
+    )
+    out = source.search(
+        JobSearchQuery(role="Python", seniority="senior", work_model="remoto", location="Brazil")
+    )
+    assert out[0].source == "serpapi"
     assert out[0].company == "Acme"
+    assert str(out[0].source_url) == "https://linkedin.com/jobs/view/1"
+    assert "Work on backend systems." in (out[0].description or "")
+    assert "Qualifications: Python | FastAPI" in (out[0].description or "")
+    assert "Build APIs" in (out[0].description or "")
+    assert out[0].posted_at == "2 days ago"
+
+
+def test_radar_is_public_and_configured_without_key() -> None:
+    source = RadarEmpregosSource()
+    assert source.configured() is True
 
 
 def test_radar_search_maps_results() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["X-API-Key"] == "rkey"
+        assert request.url.path == "/api/portal/jobs"
+        assert "X-API-Key" not in request.headers
+        assert request.url.params["q"] == "Dev"
         return httpx.Response(
             200,
             json={
-                "vagas": [
-                    {"titulo": "Dev", "url": "https://radar.example/3", "empresa": "X"}
+                "items": [
+                    {
+                        "id": 321,
+                        "title": "Dev",
+                        "company": "X",
+                        "url": "https://radar.example/3",
+                        "skills": ["Python"],
+                        "published_at": "2026-12-18T12:00:00-03:00",
+                    }
                 ]
             },
         )
 
-    source = RadarEmpregosSource(api_key="rkey", transport=httpx.MockTransport(handler))
+    source = RadarEmpregosSource(
+        transport=httpx.MockTransport(handler),
+        settings=Settings(radar_fetch_details=False),
+    )
     out = source.search(JobSearchQuery(role="Dev"))
     assert out[0].title == "Dev"
+    assert out[0].company == "X"
     assert out[0].source == "radar_empregos"
+    assert out[0].description == "Skills: Python"
+
+
+def test_radar_search_uses_portal_detail() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/321"):
+            return httpx.Response(
+                200,
+                json={"description": "Detalhe real da vaga", "skills": ["Python"]},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "id": 321,
+                        "title": "Dev",
+                        "url": "https://radar.example/3",
+                    }
+                ]
+            },
+        )
+
+    source = RadarEmpregosSource(
+        transport=httpx.MockTransport(handler),
+        settings=Settings(radar_request_delay_seconds=0),
+    )
+    out = source.search(JobSearchQuery(role="Dev", limit=1))
+    assert out[0].description == "Detalhe real da vaga"
 
 
 def test_adapter_handles_invalid_payload_shape() -> None:

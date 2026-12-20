@@ -15,6 +15,16 @@ class FakeLLM:
         return self.payload
 
 
+class CapturingLLM(FakeLLM):
+    def __init__(self, payload):
+        super().__init__(payload)
+        self.prompts: list[str] = []
+
+    def generate_structured(self, *, prompt: str, schema: dict) -> dict:
+        self.prompts.append(prompt)
+        return self.payload
+
+
 def _profile() -> CandidateProfile:
     return CandidateProfile(
         id="p1",
@@ -100,6 +110,20 @@ def test_generator_keeps_evidence_and_moves_unproven_to_gaps() -> None:
     assert any("Kubernetes" in g or "skill_without_evidence:Kubernetes" in g for g in draft.gaps)
     assert all(exp.company != "FakeCorp" for exp in draft.content.experiences)
     assert any("experience_without_evidence" in g for g in draft.gaps)
+
+
+def test_generator_sends_compact_prompt_to_llm() -> None:
+    llm = CapturingLLM({"content": {"target_role": "Backend", "skills": ["Python"]}})
+    generate_resume_draft(
+        profile=_profile(),
+        job=_job(),
+        analysis=_analysis(),
+        evidence=_evidence(),
+        skill=load_skill("skills/career_resume_optimizer/SKILL.md"),
+        llm=llm,
+    )
+    assert len(llm.prompts[0]) < 12000
+    assert "…" in llm.prompts[0]
 
 
 def test_generator_does_not_mutate_profile() -> None:

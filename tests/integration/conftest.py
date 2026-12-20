@@ -18,8 +18,11 @@ def clean_db():
     table_names = [
         "evidence_embeddings",
         "evidences",
-        "jobs",
         "profiles",
+        "jobs",
+        "drafts",
+        "exports",
+        "applications",
         "tool_executions",
         "skill_executions",
         "audit_records",

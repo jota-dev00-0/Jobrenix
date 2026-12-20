@@ -1,6 +1,7 @@
 from infra.sources.base import (
     JobSearchQuery,
     JobSourceResult,
+    normalize_source_error,
     run_source_search,
     sanitize_parameters,
 )
@@ -45,6 +46,19 @@ def test_run_source_search_handles_error() -> None:
     out = run_source_search(FakeSource(fail=TimeoutError("boom")), JobSearchQuery(role="dev"))
     assert out.status == "error"
     assert "TimeoutError" in (out.error or "")
+
+
+def test_normalize_source_error_redacts_api_secrets() -> None:
+    error = RuntimeError(
+        "HTTPStatusError: 403 for url 'https://br.jooble.org/api/super-secret-key' "
+        "and 'https://serpapi.com/search?api_key=another-secret' "
+        "Authorization: Bearer token-secret"
+    )
+    normalized = normalize_source_error(error)
+    assert "super-secret-key" not in normalized
+    assert "another-secret" not in normalized
+    assert "token-secret" not in normalized
+    assert "<redacted>" in normalized
 
 
 def test_run_source_search_success() -> None:

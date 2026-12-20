@@ -66,7 +66,10 @@ def retrieve_evidence(
     ).all()
     scored: list[EvidenceSnippet] = []
     for row in rows:
-        score = sum(a * b for a, b in zip(qvec, row.embedding, strict=False))
+        embedding = row.embedding or []
+        if len(embedding) != len(qvec):
+            continue
+        score = sum(a * b for a, b in zip(qvec, embedding, strict=True))
         scored.append(
             EvidenceSnippet(
                 evidence_id=row.evidence_id,

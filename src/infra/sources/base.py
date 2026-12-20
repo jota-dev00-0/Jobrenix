@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -66,10 +67,17 @@ def sanitize_parameters(params: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
+_API_PATH_KEY_RE = re.compile(r"(https?://[^\s/]+/api/)([^/?#\s]+)", re.IGNORECASE)
+_API_QUERY_KEY_RE = re.compile(r"(api[_-]?key=)[^&\s]+", re.IGNORECASE)
+_BEARER_TOKEN_RE = re.compile(r"(Bearer\s+)\S+", re.IGNORECASE)
+
+
 def normalize_source_error(exc: Exception) -> str:
     name = exc.__class__.__name__
     message = str(exc).strip() or "unknown error"
-    # keep it short/sanitized
+    message = _API_PATH_KEY_RE.sub(r"\1<redacted>", message)
+    message = _API_QUERY_KEY_RE.sub(r"\1<redacted>", message)
+    message = _BEARER_TOKEN_RE.sub(r"\1<redacted>", message)
     message = message.replace("\n", " ")[:300]
     return f"{name}: {message}"
 

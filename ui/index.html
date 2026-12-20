@@ -22,6 +22,12 @@
           <input id="file-path" name="file_path" type="text" placeholder="/caminho/para/curriculo.pdf" required />
           <button type="submit">Importar</button>
         </form>
+        <form id="form-confirm" class="form-inline">
+          <label for="confirm-profile-id">Profile ID (preenchido após importar)</label>
+          <input id="confirm-profile-id" name="profile_id" type="text" placeholder="profile-xxxxxxxxxxxx" required />
+          <button type="submit">Confirmar perfil</button>
+        </form>
+        <div id="profile-status" class="notice">Nenhum perfil confirmado ainda.</div>
         <div id="profile-result" class="result"></div>
       </div>
     </section>
@@ -29,12 +35,47 @@
     <section id="view-search" class="view">
       <h2>Busca de vagas</h2>
       <div class="card">
-        <p>Busque vagas por cargo e localização usando fontes autorizadas.</p>
+        <p>Execute descoberta real em fontes configuradas. Fontes sem configuração retornam status skipped.</p>
         <form id="form-search" class="form-grid">
-          <label>Cargo <input name="title" required /></label>
+          <label>Cargo <input name="role" required /></label>
           <label>Localização <input name="location" /></label>
-          <button type="submit">Buscar</button>
+          <label>Senioridade
+            <select name="seniority">
+              <option value="">Qualquer senioridade</option>
+              <option value="auxiliar">Auxiliar</option>
+              <option value="estagiario">Estagiário</option>
+              <option value="trainee">Trainee</option>
+              <option value="junior">Júnior</option>
+              <option value="pleno">Pleno</option>
+              <option value="senior">Sênior</option>
+            </select>
+          </label>
+          <label>Regime
+            <select name="work_model">
+              <option value="">Qualquer regime</option>
+              <option value="remoto">Remoto</option>
+              <option value="hibrido">Híbrido</option>
+              <option value="presencial">Presencial</option>
+            </select>
+          </label>
+          <label>Tecnologias <input name="technologies" placeholder="python, fastapi, postgres" /></label>
+          <label>Limite <input name="limit" type="number" min="1" max="50" value="15" /></label>
+          <label>Fontes (opcional)
+            <select name="sources">
+              <option value="">Todas as fontes</option>
+              <option value="serpapi">SerpAPI (descrições ricas)</option>
+              <option value="jooble">Jooble (rápido)</option>
+              <option value="radar_empregos">Radar de Empregos (público)</option>
+              <option value="tavily">Tavily</option>
+            </select>
+          </label>
+          <button type="submit">Buscar vagas</button>
         </form>
+        <div id="search-loading" class="loading" hidden>
+          <span class="loading-label">Consultando fontes de vagas...</span>
+          <div class="progress"><div class="progress-bar"></div></div>
+        </div>
+        <div id="source-status" class="result"></div>
         <div id="search-result" class="result"></div>
       </div>
     </section>
@@ -43,6 +84,7 @@
       <h2>Vagas e análise</h2>
       <div class="card">
         <p>Selecione uma vaga para analisar e ver requisitos, correspondências e lacunas.</p>
+        <div id="jobs-status" class="notice" role="status" aria-live="polite"></div>
         <ul id="job-list" class="job-list"></ul>
         <div id="analysis-result" class="result"></div>
       </div>
@@ -52,11 +94,16 @@
       <h2>Rascunho e aprovação</h2>
       <div class="card">
         <p>Gere um rascunho para a vaga selecionada, valide e aprove antes de exportar.</p>
+        <div id="draft-profile-status" class="notice">Perfil: nenhum importado ou confirmado ainda.</div>
         <form id="form-generate" class="form-inline">
           <input id="draft-profile-id" name="profile_id" type="text" placeholder="profile_id" required />
           <input id="draft-job-id" name="job_id" type="text" placeholder="job_id" required />
           <button type="submit">Gerar rascunho</button>
         </form>
+        <div id="draft-loading" class="loading" hidden>
+          <span id="draft-loading-label" class="loading-label">Gerando rascunho com IA... 0s</span>
+          <div class="progress"><div class="progress-bar"></div></div>
+        </div>
         <div id="draft-result" class="result"></div>
       </div>
     </section>
@@ -65,10 +112,25 @@
       <h2>Exportação</h2>
       <div class="card">
         <p>Aprovação explícita é obrigatória antes da exportação em PDF, MD e DOCX.</p>
+        <div id="export-profile-id" class="notice">Perfil: nenhum importado ou confirmado ainda.</div>
+        <div id="job-link" class="job-link">Vaga: nenhuma selecionada ainda.</div>
+        <button id="copy-job-link" class="secondary-button" type="button" disabled>Copiar link da vaga</button>
         <form id="form-approve" class="form-inline">
+          <input id="approve-profile-id" name="profile_id" type="text" placeholder="profile_id" readonly />
           <input id="approve-draft-id" name="draft_id" type="text" placeholder="draft_id" required />
           <button type="submit">Aprovar</button>
         </form>
+        <div class="form-inline">
+          <label for="export-format">Formato da prévia</label>
+          <select id="export-format">
+            <option value="pdf">PDF</option>
+            <option value="docx">DOCX</option>
+            <option value="md">MD</option>
+          </select>
+          <button id="load-preview" class="secondary-button" type="button">Carregar prévia</button>
+        </div>
+        <div id="export-preview" class="export-preview">Aprove um rascunho para ver a prévia.</div>
+        <button id="download-preview" class="download-button" type="button" disabled>Baixar prévia</button>
         <div id="export-result" class="result"></div>
       </div>
     </section>
@@ -83,6 +145,6 @@
   </main>
 
   <p class="foot-note">Interface de apoio local. Segredos e credenciais são configurados apenas no backend.</p>
-  <script src="/ui/app.js"></script>
+  <script src="/ui/app.js?v=2"></script>
 </body>
 </html>
