@@ -1,6 +1,6 @@
-# AI Career Agent MVP
+# Jobrenix
 
-Agente local de IA para busca de vagas e personalização de currículos (ATS-friendly), com execução totalmente local, aprovação humana antes da exportação e proteção de dados.
+Jobrenix é um agente local de IA para busca de vagas e personalização de currículos (ATS-friendly), com execução totalmente local, aprovação humana antes da exportação e proteção de dados.
 
 ## O que faz
 
@@ -25,13 +25,13 @@ Agente local de IA para busca de vagas e personalização de currículos (ATS-fr
 ## Estrutura
 
 ```
-ai-career-agent-generator/
+jobrenix/
 ├── pyproject.toml
 ├── docker-compose.yml            # Postgres + pgvector local
 ├── .env.example                  # variáveis de ambiente
 ├── config/matching.yaml          # pesos/limiares de matching
 ├── docs/requisitos.md            # baseline de requisitos (RF/G/RNF)
-├── .specs/features/ai-career-agent-mvp/
+├── .specs/features/jobrenix-mvp/
 │   ├── spec.md                   # spec técnica aprovada
 │   ├── design.md                 # design de arquitetura
 │   └── tasks.md                  # plano de execução (T1..T25)
@@ -132,7 +132,7 @@ Sem `GROQ_API_KEY`, o provedor de LLM usa o mock determinístico local, mantendo
 | `RADAR_BASE_URL` | `https://radardeempregos.com` | base pública do Radar de Empregos (sem chave) |
 | `MATCHING_CONFIG_PATH` | `config/matching.yaml` | caminho do config de matching |
 
-## Progresso das tasks (`.specs/features/ai-career-agent-mvp/tasks.md`)
+## Progresso das tasks (`.specs/features/jobrenix-mvp/tasks.md`)
 
 Todas as 25 tasks do plano de execução foram implementadas:
 
@@ -158,7 +158,7 @@ A skill `career_resume_optimizer` é uma adaptação de `ats-resume-ai-skill` (G
 
 ## Critérios de aceite (MVP)
 
-Documentados em `.specs/features/ai-career-agent-mvp/spec.md` (SC-001 a SC-007) e cobertos por testes automatizados em `tests/`.
+Documentados em `.specs/features/jobrenix-mvp/spec.md` (SC-001 a SC-007) e cobertos por testes automatizados em `tests/`.
 
 ---
 Projeto desenvolvido localmente, sem servidor remoto nem deploy SaaS no escopo do MVP.

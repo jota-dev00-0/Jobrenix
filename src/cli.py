@@ -8,7 +8,7 @@ from infra.db import init_db
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ai-career-agent")
+    parser = argparse.ArgumentParser(prog="jobrenix")
     sub = parser.add_subparsers(dest="command", required=True)
     db_init = sub.add_parser("init-db", help="Initialize database schema")
     db_init.add_argument("--database-url", default=os.getenv("DATABASE_URL"))

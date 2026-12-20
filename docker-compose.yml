@@ -1,7 +1,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: ai-career-agent-postgres
+    container_name: jobrenix-postgres
     environment:
       POSTGRES_DB: career_agent
       POSTGRES_USER: career

@@ -1,4 +1,4 @@
-# AI Career Agent — Documento de Requisitos
+# Jobrenix — Documento de Requisitos
 
 **Versão:** 0.2 · **Data:** 16/12/2026 · **Status:** Baseline atualizada para elaboração de specs técnicas  
 **Produto:** Agente de busca de vagas e personalização de currículos
@@ -30,7 +30,7 @@ O sistema deve otimizar a apresentação de experiências reais, nunca criar qua
 ## 2. Atores e conceitos principais
 
 - **Usuário/candidato:** fornece, corrige e controla seus dados; pesquisa vagas; revisa e aprova currículos.
-- **AI Career Agent:** orquestrador que decide quando acionar ferramentas e conduz o workflow.
+- **Jobrenix:** orquestrador que decide quando acionar ferramentas e conduz o workflow.
 - **Master Resume:** fonte de verdade do candidato, com dados estruturados e evidências de origem.
 - **Job:** vaga normalizada, sempre associada à fonte e URL de origem.
 - **Candidate RAG:** recuperação de fatos e evidências do perfil do candidato. Não substitui o banco estruturado.
@@ -50,7 +50,7 @@ O **LangGraph** orquestra o workflow. O agente central dispõe de seis tools, di
 | Saída | Markdown Generator | Exportar o currículo aprovado em .md. |
 | Saída | DOCX Generator | Exportar o currículo aprovado em .docx. |
 
-**Fluxo de referência:** início/autenticação → Profile Manager / Master Resume → AI Career Agent → busca pelas tools disponíveis → Job Analyzer → Job Matching Engine → Candidate RAG → Resume Generator (utiliza a skill `career_resume_optimizer`) → Resume Validator → aprovação humana → tools de exportação → armazenamento privado → fim.
+**Fluxo de referência:** início/autenticação → Profile Manager / Master Resume → Jobrenix → busca pelas tools disponíveis → Job Analyzer → Job Matching Engine → Candidate RAG → Resume Generator (utiliza a skill `career_resume_optimizer`) → Resume Validator → aprovação humana → tools de exportação → armazenamento privado → fim.
 
 O agente pode escolher uma ou mais fontes de busca. As etapas de análise, matching, recuperação, geração e validação devem ser nós controlados do grafo; não precisam ser agentes autônomos independentes. A exportação ocorre somente após validação e aprovação.
 

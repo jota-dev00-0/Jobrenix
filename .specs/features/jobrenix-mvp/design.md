@@ -1,6 +1,6 @@
-# AI Career Agent MVP Design
+# Jobrenix MVP Design
 
-**Spec**: `.specs/features/ai-career-agent-mvp/spec.md`
+**Spec**: `.specs/features/jobrenix-mvp/spec.md`
 **Status**: Approved
 **Approved**: 2026-12-17 - user: "Specs aprovadas, a partir daqui comece a executar as tasks, bora"
 
@@ -74,7 +74,7 @@ sequenceDiagram
 | Component | Location | How to Use |
 | --- | --- | --- |
 | Baseline de requisitos | `docs/requisitos.md` | Fonte de verdade dos RF/G/RNF/CA; não duplicar regras. |
-| Spec aprovada | `.specs/features/ai-career-agent-mvp/spec.md` | Contrato de comportamento/aceite; critérios viram testes. |
+| Spec aprovada | `.specs/features/jobrenix-mvp/spec.md` | Contrato de comportamento/aceite; critérios viram testes. |
 | (nenhum código existente) | - | Projeto greenfield; criar estrutura mínima. |
 
 ### Integration Points

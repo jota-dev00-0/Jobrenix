@@ -17,7 +17,7 @@ def init_db(database_url: str | None = None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Initialize the AI Career Agent database schema.")
+    parser = argparse.ArgumentParser(description="Initialize the Jobrenix database schema.")
     parser.add_argument("--database-url", default=os.getenv("DATABASE_URL"))
     args = parser.parse_args(argv)
     init_db(args.database_url)

@@ -1,10 +1,10 @@
-# AI Career Agent MVP Specification
+# Jobrenix MVP Specification
 
 **Approved**: 2026-12-16 - user: "A-005 Sim A-009 Sim A-011 Ok A-013 Sim, Aprovados"
 
 ## Problem Statement
 
-Profissionais precisam adaptar currículos para cada vaga com rapidez, mas sem comprometer a veracidade do próprio histórico. Hoje esse processo é manual: o candidato reúne informações dispersas, interpreta vagas, identifica lacunas e reescreve o currículo sob risco de exageros, inconsistência e retrabalho. O AI Career Agent resolve isso ao centralizar o perfil do candidato, buscar vagas em fontes autorizadas, comparar requisitos com evidências reais e gerar rascunhos de currículo personalizados para aprovação humana.
+Profissionais precisam adaptar currículos para cada vaga com rapidez, mas sem comprometer a veracidade do próprio histórico. Hoje esse processo é manual: o candidato reúne informações dispersas, interpreta vagas, identifica lacunas e reescreve o currículo sob risco de exageros, inconsistência e retrabalho. O Jobrenix resolve isso ao centralizar o perfil do candidato, buscar vagas em fontes autorizadas, comparar requisitos com evidências reais e gerar rascunhos de currículo personalizados para aprovação humana.
 
 ## Goals
 
@@ -37,7 +37,7 @@ Toda ambiguidade relevante foi resolvida com default explícito ou registrada pa
 
 | ID | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- | --- |
-| A-001 | Granularidade da spec | Uma spec única para o MVP completo em `.specs/features/ai-career-agent-mvp/spec.md`. | Decisão 1.A do usuário; cobre fluxo ponta a ponta. | y (usuário) |
+| A-001 | Granularidade da spec | Uma spec única para o MVP completo em `.specs/features/jobrenix-mvp/spec.md`. | Decisão 1.A do usuário; cobre fluxo ponta a ponta. | y (usuário) |
 | A-002 | Rastreabilidade | Preservar IDs RF/G/RNF/CA do documento e mapear para critérios EARS. | Decisão 2.A do usuário. | y (usuário) |
 | A-003 | Superfície do MVP | API local + UI web mínima local para perfil/upload, busca, revisão/aprovação e exportação. | Decisão 1.R; UI é apoio, não dependência remota. | y (usuário) |
 | A-004 | Modelo de execução | Aplicação roda localmente, sem servidor remoto. Backend/serviços locais podem executar em processo local; banco/serviços de apoio ficam em Docker quando necessários. | Restrição explícita do usuário. | y (usuário) |

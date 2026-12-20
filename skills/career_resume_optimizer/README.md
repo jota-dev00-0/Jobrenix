@@ -1,8 +1,8 @@
-# `career_resume_optimizer` (skill adaptada — AI Career Agent)
+# `career_resume_optimizer` (skill adaptada — Jobrenix)
 
 ## Propósito
 
-`career_resume_optimizer` é a instrução especializada (skill) usada pelo **Resume Generator** do **AI Career Agent** para transformar o **Master Resume** (fonte única de verdade do candidato) e as entradas analisadas da vaga (**Job Description** + **Job Analysis**) em um **rascunho estruturado de currículo** personalizado, otimizado para ATS e com **rastreabilidade de evidências**.
+`career_resume_optimizer` é a instrução especializada (skill) usada pelo **Resume Generator** do **Jobrenix** para transformar o **Master Resume** (fonte única de verdade do candidato) e as entradas analisadas da vaga (**Job Description** + **Job Analysis**) em um **rascunho estruturado de currículo** personalizado, otimizado para ATS e com **rastreabilidade de evidências**.
 
 Esta skill **não** é um construtor conversacional independente, **não** busca vagas na web por conta própria e **não** gera arquivos finais (PDF/Markdown/DOCX). A renderização fica nos geradores existentes do projeto.
 
@@ -70,7 +70,7 @@ Esta skill **não** substitui nem duplica esses componentes.
 
 ## Alterações principais em relação ao original (visão geral)
 
-- Foco em entrada/saída estruturada do **AI Career Agent** (Master Resume + Job Description + Job Analysis), sem busca independente de vagas ou questionário genérico como fluxo principal.
+- Foco em entrada/saída estruturada do **Jobrenix** (Master Resume + Job Description + Job Analysis), sem busca independente de vagas ou questionário genérico como fluxo principal.
 - Remoção do fluxo “exportar obrigatoriamente DOCX direto” e de geração de arquivo na conversa; saída é rascunho para **Resume Generator** e geradores existentes (PDF/MD/DOCX).
 - Integração explícita com **Candidate RAG**, **Job Analyzer**, **Resume Validator** e **Document Generator** (sem novos agentes/ferramentas).
 - Regras rígidas de integridade, rastreabilidade e tratamento de prompt injection.

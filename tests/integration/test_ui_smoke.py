@@ -8,7 +8,7 @@ client = TestClient(app)
 def test_index_served() -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert "AI Career Agent" in response.text
+    assert "Jobrenix" in response.text
     assert response.headers["cache-control"] == "no-store"
 
 

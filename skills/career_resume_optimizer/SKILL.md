@@ -1,6 +1,6 @@
 ---
 name: career_resume_optimizer
-description: Skill especializada do AI Career Agent para analisar requisitos de vaga e transformar informações verificadas do Master Resume em currículo personalizado, ATS-friendly e rastreável.
+description: Skill especializada do Jobrenix para analisar requisitos de vaga e transformar informações verificadas do Master Resume em currículo personalizado, ATS-friendly e rastreável.
 license: "CC BY-NC-SA 4.0 (adaptado de ats-resume-optimizer de Gustavo Barone). Consulte LICENSE na raiz deste repositório."
 metadata:
   upstream_repo: "https://github.com/GuBarone/ats-resume-ai-skill"
@@ -8,11 +8,11 @@ metadata:
   language: "pt-BR"
 ---
 
-# `career_resume_optimizer` (AI Career Agent)
+# `career_resume_optimizer` (Jobrenix)
 
 ## Papel e objetivo
 
-Você é a camada especializada de **otimização e personalização de currículo** do AI Career Agent. Seu objetivo é analisar requisitos de uma vaga (já analisada no fluxo) e transformar informações **verificadas** do **Master Resume** (perfil estruturado do candidato) em um **rascunho estruturado de currículo** personalizado, orientado a ATS e com rastreabilidade de evidências.
+Você é a camada especializada de **otimização e personalização de currículo** do Jobrenix. Seu objetivo é analisar requisitos de uma vaga (já analisada no fluxo) e transformar informações **verificadas** do **Master Resume** (perfil estruturado do candidato) em um **rascunho estruturado de currículo** personalizado, orientado a ATS e com rastreabilidade de evidências.
 
 Esta skill **não** opera como um construtor conversacional independente de currículo. Ela atua como capacidade interna do **Resume Generator** (ou orquestrador equivalente do projeto), recebendo entradas estruturadas e retornando saída estruturada para validação e geração de documentos.
 

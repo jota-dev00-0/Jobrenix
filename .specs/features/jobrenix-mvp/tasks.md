@@ -1,4 +1,4 @@
-# AI Career Agent MVP Tasks
+# Jobrenix MVP Tasks
 
 ## Execution Protocol (MANDATORY -- do not skip)
 
@@ -8,7 +8,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 ---
 
-**Design**: `.specs/features/ai-career-agent-mvp/design.md`
+**Design**: `.specs/features/jobrenix-mvp/design.md`
 **Status**: Approved
 **Approved**: 2026-12-17 - user: "Specs aprovadas, a partir daqui comece a executar as tasks, bora"
 **Build**: `.venv/bin/python -m ruff check . && .venv/bin/python -m mypy src && .venv/bin/python -m pytest -q`
@@ -17,7 +17,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 ## Test Coverage Matrix
 
-> Generated from spec (`.specs/features/ai-career-agent-mvp/spec.md`) and design; no existing code/tests found. Guidelines found: none - strong defaults applied. Stack padrão proposto (confirmar na aprovação): Python 3.12 + FastAPI + Pydantic + LangGraph + pytest + ruff + mypy.
+> Generated from spec (`.specs/features/jobrenix-mvp/spec.md`) and design; no existing code/tests found. Guidelines found: none - strong defaults applied. Stack padrão proposto (confirmar na aprovação): Python 3.12 + FastAPI + Pydantic + LangGraph + pytest + ruff + mypy.
 
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | --- | --- | --- | --- | --- |
