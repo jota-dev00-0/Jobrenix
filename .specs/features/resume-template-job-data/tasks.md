@@ -237,10 +237,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] All sections from anexo 1 rendered; projects with GitHub links; `|` separators for technical skills and languages
-- [ ] Profiles with 0, 3 and 6 projects render without truncation and within 2 A4 pages
-- [ ] Unit tests added in `tests/unit/test_exporters.py` reading back the generated DOCX
-- [ ] Quick gate passes with no silent test deletions
+- [x] All sections from anexo 1 rendered; projects with GitHub links; `|` separators for technical skills and languages
+- [x] Profiles with 0, 3 and 6 projects render without truncation and within 2 A4 pages
+- [x] Unit tests added in `tests/unit/test_exporters.py` reading back the generated DOCX
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
@@ -815,7 +815,7 @@ Proof: run integration | tests/integration/test_job_repo.py::test_upsert_invalid
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** T1–T6, execução aprovada por lotes
+**Dispatched:** T1–T6, execução aprovada por lotes; T1–T6 returned; T7–T12 dispatched
 **Walked:** none
 
 ---

@@ -102,3 +102,122 @@ def test_view_model_limits_levels_and_contact_to_draft_version() -> None:
     assert build_resume_view_model(draft).objective_levels == ["JÚNIOR"]
     with pytest.raises(ValueError, match="version"):
         build_resume_view_model(draft, CandidateProfile(id="p", workspace_id="ws1", confirmed=True))
+
+
+def sample(count=3):
+    from domain.models import Education, Project
+
+    draft = _draft()
+    c = draft.content
+    c.full_name = "Pessoa Exemplo"
+    c.target_role = "Backend Júnior"
+    c.summary = "Desenvolvimento de APIs em Python – integração com sistemas em Łódź e Ω."
+    c.phone, c.email, c.linkedin, c.github = (
+        "00000",
+        "dev@example.org",
+        "linkedin.example",
+        "github.example",
+    )
+    c.skills += ["SQL", "Git"]
+    c.soft_skills = ["Comunicação", "Organização"]
+    c.languages = ["Português", "Inglês"]
+    c.education = [
+        Education(
+            institution="Instituto Virtual", degree="Computação", start_date="2023", end_date="2026"
+        )
+    ]
+    c.certifications = ["Cloud Básico"]
+    c.projects = [
+        Project(
+            name=f"Projeto{i}",
+            description="API de consulta e processamento de dados em tempo real.",
+            technologies=["FastAPI"],
+            evidence_ref=f"https://github.com/example/api{i}",
+        )
+        for i in range(count)
+    ]
+    return draft
+
+
+def make_doc(path, count):
+    from docx import Document
+
+    from services.exporters.templates.docx_template import render_docx
+    from services.exporters.templates.model import build_resume_view_model
+
+    render_docx(build_resume_view_model(sample(count)), path)
+    return Document(path)
+
+
+def test_docx_matches_anexo1_layout(tmp_path):
+    doc = make_doc(tmp_path / "a.docx", 3)
+    name = doc.paragraphs[0]
+    assert name.alignment == 1 and name.runs[0].bold and name.runs[0].underline
+    assert any(r.bold and "JÚNIOR" in r.text for p in doc.paragraphs for r in p.runs)
+    body = "\n".join(p.text for p in doc.paragraphs)
+    for item in (
+        "Objetivo",
+        "Formação",
+        "Cursos",
+        "Projetos",
+        "github.com/example/api2",
+        "Python | SQL",
+        "Português | Inglês",
+        "Habilidades Interpessoais",
+        "Comunicação",
+    ):
+        assert item in body
+
+
+def pages(path):
+    import subprocess
+
+    from pypdf import PdfReader
+
+    subprocess.run(
+        [
+            "libreoffice",
+            f"-env:UserInstallation={(path.parent / 'lo').as_uri()}",
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(path.parent),
+            str(path),
+        ],
+        check=True,
+        timeout=40,
+    )
+    return PdfReader(path.with_suffix(".pdf")).pages
+
+
+def test_docx_a4_two_pages_max(tmp_path):
+    path = tmp_path / "a.docx"
+    doc = make_doc(path, 6)
+    s = doc.sections[0]
+    assert [
+        round(v.cm, 1)
+        for v in (
+            s.page_width,
+            s.page_height,
+            s.top_margin,
+            s.bottom_margin,
+            s.left_margin,
+            s.right_margin,
+        )
+    ] == [21, 29.7, 2, 2, 2, 2]
+    font = doc.styles["Normal"].font
+    assert font.name == "Arial" and font.size.pt == 11 and not doc.tables
+    assert len(pages(path)) <= 2
+
+
+def test_docx_project_counts_0_3_6(tmp_path):
+    for count in (0, 3, 6):
+        path = tmp_path / f"{count}.docx"
+        make_doc(path, count)
+        result = pages(path)
+        assert len(result) <= 2
+        body = "".join(p.extract_text() for p in result)
+        assert ("Projetos" in body) == bool(count)
+        assert all(f"Projeto{i}" in body for i in range(count))
+        assert "Organização" in body
