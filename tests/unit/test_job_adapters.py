@@ -36,6 +36,8 @@ def test_tavily_search_maps_results() -> None:
     source = TavilySource(api_key="secret", transport=httpx.MockTransport(handler))
     out = source.search(JobSearchQuery(role="Python", location="Remote", limit=5))
     assert out[0].source == "tavily"
+    assert out[0].raw_metadata["publisher"] == "example.com"
+    assert out[0].posted_at is None
     assert str(out[0].source_url) == "https://example.com/1"
 
 

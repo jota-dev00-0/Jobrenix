@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 import httpx
 
 from core.config import load_settings
@@ -49,7 +51,8 @@ class TavilySource:
                     company=None,
                     location=query.location,
                     description=item.get("content"),
-                    raw_metadata={"score": item.get("score")},
+                    posted_at=item.get("published_date"),
+                    raw_metadata={"score": item.get("score"), "publisher": urlsplit(url).hostname},
                 )
             )
         return results

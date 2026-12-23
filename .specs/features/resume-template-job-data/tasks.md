@@ -570,9 +570,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Tavily result has `publisher` equal to link domain and `published_at=None` when undated
-- [ ] Unit test updated/extended in `tests/unit/test_job_adapters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Tavily result has `publisher` equal to link domain and `published_at=None` when undated
+- [x] Unit test updated/extended in `tests/unit/test_job_adapters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
