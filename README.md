@@ -77,10 +77,13 @@ DATABASE_URL=postgresql+psycopg://career:career@localhost:5432/career_agent \
 
 ### 3. Rodar o build gate (lint + typecheck + testes)
 
+Os testes de integração esvaziam tabelas. Crie um banco exclusivo para eles
+com `docker compose exec postgres createdb -U career career_agent_test` na primeira execução.
+
 ```bash
-DATABASE_URL=postgresql+psycopg://career:career@localhost:5432/career_agent \
-  .venv/bin/python -m ruff check . && \
-  .venv/bin/python -m mypy src && \
+.venv/bin/python -m ruff check src tests && \
+  .venv/bin/python -m mypy && \
+  DATABASE_URL=postgresql+psycopg://career:career@localhost:5432/career_agent_test \
   .venv/bin/python -m pytest -q
 ```
 
