@@ -49,3 +49,14 @@ def test_application_status_enum() -> None:
     )
     assert record.status == ApplicationStatus.SAVED
     assert JobVerificationStatus.UNVERIFIED.value == "unverified"
+
+
+def test_resume_contact_roundtrip() -> None:
+    from domain.models import Contact, ResumeContent
+
+    assert Contact().github is None
+    assert ResumeContent().soft_skills == []
+    contact = Contact(github="https://github.com/example", full_name="Example",
+                      phone="000", email="test@example.invalid", linkedin="example")
+    content = ResumeContent(**contact.model_dump(exclude={"location"}), soft_skills=["Listening"])
+    assert ResumeContent.model_validate_json(content.model_dump_json()) == content

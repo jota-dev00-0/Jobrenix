@@ -16,6 +16,7 @@ class Contact(BaseModel):
     phone: str | None = None
     location: str | None = None
     linkedin: str | None = None
+    github: str | None = None
 
 
 class Experience(BaseModel):
@@ -60,6 +61,7 @@ class CandidateProfile(BaseModel):
     education: list[Education] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
+    soft_skills: list[str] = Field(default_factory=list)
     languages: list[str] = Field(default_factory=list)
     certifications: list[str] = Field(default_factory=list)
 
@@ -116,11 +118,17 @@ class MatchAssessment(BaseModel):
 class ResumeContent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    full_name: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    linkedin: str | None = None
+    github: str | None = None
     target_role: str | None = None
     summary: str | None = None
     experiences: list[Experience] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
+    soft_skills: list[str] = Field(default_factory=list)
     education: list[Education] = Field(default_factory=list)
     certifications: list[str] = Field(default_factory=list)
     languages: list[str] = Field(default_factory=list)
