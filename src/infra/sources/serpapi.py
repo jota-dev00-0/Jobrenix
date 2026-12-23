@@ -141,10 +141,10 @@ class SerpApiJobsSource:
                     raw_metadata={
                         "provider": "serpapi",
                         "job_highlights": {k.lower(): v for k, v in groups.items()},
-                        "via": item.get("via"),
+                        "via": _clean_text(item.get("via")),
                         "job_id": item.get("job_id"),
                         "share_link": item.get("share_link"),
-                        "apply_options": item.get("apply_options"),
+                        "apply_options": item.get("apply_options") or [],
                         "detected_extensions": detected,
                         "extensions": item.get("extensions"),
                     },

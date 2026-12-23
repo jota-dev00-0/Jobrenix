@@ -253,3 +253,22 @@ def test_jooble_partial_description() -> None:
     result = source.search(JobSearchQuery(role="Dev"))[0]
     assert result.raw_metadata["partial_description"] is True
     assert result.raw_metadata["apply_url"] == listing["link"] == str(result.source_url)
+
+
+def test_serpapi_application_options():
+    from services.job_normalizer import normalize_job
+
+    options = [
+        {"title": "Board", "link": "https://board.example/job"},
+        {"title": "Company site", "link": "https://company.example/job"},
+    ]
+    item = {"title": "Dev", "via": " via Board ", "apply_options": options}
+    source = SerpApiJobsSource(
+        api_key="test",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"jobs_results": [item]})),
+    )
+    result = source.search(JobSearchQuery(role="Dev"))[0]
+    assert result.raw_metadata["via"] == "via Board"
+    assert result.raw_metadata["apply_options"] == options
+    job = normalize_job(result, workspace_id="ws", job_id="j")
+    assert job.publisher == "Board" and job.apply_url == options[1]["link"]

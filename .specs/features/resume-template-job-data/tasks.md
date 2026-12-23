@@ -531,9 +531,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Multiple platforms and apply links are retained, company-site link preferred by `extract_job_origin`
-- [ ] Unit test updated in `tests/unit/test_job_adapters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Multiple platforms and apply links are retained, company-site link preferred by `extract_job_origin`
+- [x] Unit test updated in `tests/unit/test_job_adapters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
