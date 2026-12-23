@@ -511,10 +511,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Normalized jobs carry `publisher`, `published_at`, `date_precision`, `apply_url`, `requirements`
-- [ ] Missing company yields `None`, not a domain-derived guess
-- [ ] Unit tests updated in `tests/unit/test_job_normalizer_deduper.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Normalized jobs carry `publisher`, `published_at`, `date_precision`, `apply_url`, `requirements`
+- [x] Missing company yields `None`, not a domain-derived guess
+- [x] Unit tests updated in `tests/unit/test_job_normalizer_deduper.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

@@ -118,3 +118,10 @@ def test_normalize_populates_requirements() -> None:
     saved = JobRepository(db).upsert(job)
     assert saved.model_dump(mode="json")["requirements"] == ["SQL", "Python"]
     assert db.add.call_args.args[0].requirements_json == saved.requirements
+
+
+def test_normalize_origin_without_company():
+    result = JobSourceResult(source="tavily", source_url="https://jobs.example/1", title="Dev")
+    job = normalize_job(result, workspace_id="ws", job_id="1")
+    assert job.company is None and job.publisher == "jobs.example"
+    assert job.apply_url == str(result.source_url)
