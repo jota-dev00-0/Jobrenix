@@ -336,10 +336,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Preview bytes equal the generated PDF file bytes and start with `%PDF`
-- [ ] `/preview?fmt=pdf` returns `Content-Type: application/pdf`
-- [ ] Unit test updated in `tests/unit/test_exporters.py` and integration check in `tests/integration/test_api_flow.py`
-- [ ] Full gate passes with no silent test deletions
+- [x] Preview bytes equal the generated PDF file bytes and start with `%PDF`
+- [x] `/preview?fmt=pdf` returns `Content-Type: application/pdf`
+- [x] Unit test updated in `tests/unit/test_exporters.py` and integration check in `tests/integration/test_api_flow.py`
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

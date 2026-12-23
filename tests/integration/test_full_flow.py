@@ -128,8 +128,17 @@ def test_full_flow_import_discover_generate_approve(tmp_path) -> None:
             params={"fmt": fmt, "workspace_id": workspace_id},
         )
         assert preview.status_code == 200
-        assert preview.headers["content-type"].startswith("image/png")
-        assert preview.content.startswith(b"\x89PNG")
+        if fmt == "pdf":
+            assert preview.headers["content-type"] == "application/pdf"
+            assert preview.content.startswith(b"%PDF")
+            download = client.get(
+                f"/api/exports/{draft_id}/download",
+                params={"fmt": fmt, "workspace_id": workspace_id},
+            )
+            assert preview.content == download.content
+        else:
+            assert preview.headers["content-type"].startswith("image/png")
+            assert preview.content.startswith(b"\x89PNG")
 
     md_preview = client.get(
         f"/api/exports/{draft_id}/preview",

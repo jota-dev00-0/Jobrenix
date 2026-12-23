@@ -343,3 +343,32 @@ def test_no_gaps_or_keywords_in_exports(tmp_path):
         text = read_artifact(artifact)
         for word in ("Gaps", "Keywords", "SECRET", "Kubernetes", "evidence_ref", "?"):
             assert word not in text
+
+
+def test_all_exporters_share_view_model(tmp_path, monkeypatch):
+    from services.exporters.templates.model import ResumeViewModel
+
+    original = ResumeViewModel.__init__
+    views = []
+
+    def record(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        views.append(self)
+
+    monkeypatch.setattr(ResumeViewModel, "__init__", record)
+    export_approved_draft(workspace_id="ws1", draft=sample(), base_dir=tmp_path)
+    assert len(views) == 3 and views[0] == views[1] == views[2]
+
+
+def test_edge_zero_projects_omits_section(tmp_path):
+    for a in export_approved_draft(workspace_id="ws1", draft=sample(0), base_dir=tmp_path):
+        assert "projetos" not in read_artifact(a).lower()
+
+
+def test_pdf_preview_bytes(tmp_path):
+    from services.exporters.service import render_export_preview
+
+    path = tmp_path / "a.pdf"
+    make_pdf(path)
+    data = render_export_preview(path, "pdf")
+    assert data.startswith(b"%PDF") and data == path.read_bytes()

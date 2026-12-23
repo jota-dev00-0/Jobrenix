@@ -20,9 +20,7 @@ MEDIA_TYPES = {
 }
 
 
-def _export_path(
-    db: Session, *, draft_id: str, fmt: str, workspace_id: str
-) -> Path:
+def _export_path(db: Session, *, draft_id: str, fmt: str, workspace_id: str) -> Path:
     artifacts = DraftRepository(db).list_exports(draft_id=draft_id, workspace_id=workspace_id)
     artifact = next((item for item in artifacts if item.format == fmt), None)
     if artifact is None:
@@ -48,7 +46,7 @@ def preview_export_endpoint(
         content = render_export_preview(path, fmt)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Preview generation failed: {exc}") from exc
-    return Response(content=content, media_type="image/png")
+    return Response(content=content, media_type="application/pdf" if fmt == "pdf" else "image/png")
 
 
 @router.get("/{draft_id}/download")

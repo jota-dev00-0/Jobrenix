@@ -6,7 +6,6 @@ from pathlib import Path
 
 from docx import Document
 from PIL import Image, ImageDraw, ImageFont
-from pypdf import PdfReader
 
 from domain.models import CandidateProfile, ExportedDocument, ResumeDraft
 from services.document_export import export_document
@@ -72,9 +71,7 @@ def _render_text_image(text: str, title: str) -> bytes:
 
 def render_export_preview(path: Path, fmt: str) -> bytes:
     if fmt == "pdf":
-        reader = PdfReader(str(path))
-        text = "\n".join(page.extract_text() or "" for page in reader.pages[:2])
-        return _render_text_image(text, "Prévia do PDF")
+        return path.read_bytes()
     if fmt == "docx":
         document = Document(str(path))
         lines = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
