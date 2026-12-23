@@ -491,10 +491,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Each source's publisher and date precision rules applied; invalid date yields `published_at=None`
-- [ ] SerpAPI `apply_options` prefers company-site link
-- [ ] Unit tests added in `tests/unit/test_job_origin.py` covering all four sources and invalid dates
-- [ ] Quick gate passes with no silent test deletions
+- [x] Each source's publisher and date precision rules applied; invalid date yields `published_at=None`
+- [x] SerpAPI `apply_options` prefers company-site link
+- [x] Unit tests added in `tests/unit/test_job_origin.py` covering all four sources and invalid dates
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
@@ -815,7 +815,7 @@ Proof: run integration | tests/integration/test_job_repo.py::test_upsert_invalid
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** T1–T6, execução aprovada por lotes; T1–T6 returned; T7–T12 dispatched
+**Dispatched:** T1–T6, execução aprovada por lotes; T1–T6 returned; T7–T12 dispatched; T7–T12 returned; T13–T19 dispatched; T13–T19 returned; T20–T28 dispatched
 **Walked:** none
 
 ---
