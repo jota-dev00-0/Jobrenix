@@ -630,10 +630,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Card shows the origin phrase from the API; no client-side derivation of company/publisher/date
-- [ ] DOCX ATS recommendation visible; PDF preview renders the real PDF bytes
-- [ ] Integration test updated in `tests/integration/test_ui_smoke.py`
-- [ ] Full gate passes with no silent test deletions
+- [x] Card shows the origin phrase from the API; no client-side derivation of company/publisher/date
+- [x] DOCX ATS recommendation visible; PDF preview renders the real PDF bytes
+- [x] Integration test updated in `tests/integration/test_ui_smoke.py`
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

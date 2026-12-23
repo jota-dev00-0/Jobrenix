@@ -1,508 +1,397 @@
-(() => {
-  "use strict";
+import {add, list, resume, checks} from "./resume.js";
 
-  const API_BASE = "/api";
-  const STATE_KEY = "ai-ats-profile-context";
-  const EXPORT_KEY = "ai-ats-export-draft";
-  const state = {
-    jobs: [],
-    selectedJobId: null,
-    selectedJobTitle: null,
-    selectedJobUrl: null,
-    selectedProfileId: null,
-    exportDraftId: null,
-    previewUrl: null,
-    draftTimer: null,
-  };
+const $ = id => document.getElementById(id);
+const encode = encodeURIComponent;
+const profileKey = "ai-ats-profile-context";
+const exportKey = "ai-ats-export-draft";
+const selectionKey = "ai-ats-job";
+function read(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, value); }
+  catch { $("storage").textContent = "Armazenamento indisponível. Mantenha esta página aberta."; }
+}
+let profile, job, draftId, approvedJob;
+let exportId = read(exportKey);
+let searched = false;
+let revision = 0;
+const tabs = [...document.querySelectorAll("nav a")];
 
-  const $ = (id) => document.getElementById(id);
+function sync() {
+  const done = [profile?.confirmed, searched, job, !$("review").hidden, exportId];
+  tabs.forEach((tab, i) => {
+    tab.classList.toggle("done", Boolean(done[i]));
+    tab.title = done[i] ? "Etapa concluída" : "";
+  });
+  $("generate").disabled = !profile?.confirmed || !job || busy.has("generate") || busy.has("approve");
+  $("approve").disabled = !draftId || $("review").hidden || busy.has("approve") || exportId === draftId;
+  $("refresh").disabled = busy.has("refresh") || busy.has("search");
+  $("confirm").disabled = busy.has("file") || busy.has("confirm");
+  $("file").disabled = $("confirm").disabled;
+}
 
-  function clearResult(id) {
-    const el = $(id);
-    if (el) el.textContent = "";
+function navigate() {
+  const active = tabs.find(tab => tab.hash === location.hash) || tabs[0];
+  for (const tab of tabs) {
+    $("view-" + tab.hash.slice(1)).hidden = tab !== active;
+    if (tab === active) tab.setAttribute("aria-current", "step");
+    else tab.removeAttribute("aria-current");
   }
+  const heading = document.querySelector("section:not([hidden]) h2");
+  heading.tabIndex = -1;
+  heading.focus({preventScroll:true});
+  window.scrollTo(0, 0);
+  active.scrollIntoView({block:"nearest", inline:"nearest"});
+  if (active.hash === "#exportacao" && exportId) preview();
+}
+window.addEventListener("hashchange", navigate);
+tabs.forEach(tab => tab.onclick = () => { if (tab.hash === location.hash) navigate(); });
 
-  function setLoading(id, active) {
-    const el = $(id);
-    if (el) el.hidden = !active;
-  }
+function explain(error) {
+  const detail = JSON.stringify(error.detail || "");
+  if (/profile not found/i.test(detail)) return "Perfil não encontrado. Importe o currículo novamente.";
+  if (/must be confirmed/i.test(detail)) return "Confirme o perfil antes de gerar o currículo.";
+  if (/job not found/i.test(detail)) return "Vaga não encontrada. Faça outra busca.";
+  if (/draft not found|validation failed/i.test(detail)) return "Rascunho indisponível ou inválido. Gere outro na Revisão.";
+  if (/max size/i.test(detail) || error.status === 413) return "Arquivo muito grande. Selecione um arquivo menor.";
+  if (/file|mime|text found/i.test(detail)) return "Não foi possível ler o arquivo. Escolha um PDF ou DOCX com texto.";
+  if (error.status === 422) return "Não foi possível validar os dados. Confira os campos e tente novamente.";
+  if (error.status === 503) return "Serviço indisponível. Tente novamente em instantes.";
+  return "Não foi possível concluir a ação. Verifique a conexão e tente novamente.";
+}
 
-  function setNotice(id, kind, message) {
-    const el = $(id);
-    if (!el) return;
-    el.className = kind ? `notice ${kind}` : "notice";
-    el.textContent = message;
-  }
-
-  function updateJobLink(jobId = state.selectedJobId, jobUrl = state.selectedJobUrl, title = state.selectedJobTitle) {
-    const el = $("job-link");
-    const copy = $("copy-job-link");
-    if (el) {
-      if (jobUrl) {
-        el.textContent = `Vaga${title ? `: ${title}` : ""}: ${jobUrl}`;
-      } else if (jobId) {
-        el.textContent = `Vaga ${jobId} sem link disponível no retorno.`;
-      } else {
-        el.textContent = "Vaga: nenhuma selecionada ainda.";
-      }
-    }
-    if (copy) {
-      copy.disabled = !jobUrl;
-      copy.textContent = "Copiar link da vaga";
-    }
-  }
-
-  function rememberSelectedJob(job) {
-    if (!job || !job.id) return;
-    state.selectedJobId = job.id;
-    state.selectedJobTitle = job.title || null;
-    state.selectedJobUrl = job.job_url || job.source_url || job.url || null;
-    updateJobLink();
-  }
-
-  async function copyJobLink() {
-    if (!state.selectedJobUrl) return;
-    const copy = $("copy-job-link");
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(state.selectedJobUrl);
-      } else {
-        const input = document.createElement("textarea");
-        input.value = state.selectedJobUrl;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand("copy");
-        input.remove();
-      }
-      if (copy) {
-        copy.textContent = "Link copiado!";
-        window.setTimeout(() => {
-          copy.textContent = "Copiar link da vaga";
-        }, 1800);
-      }
-    } catch (err) {
-      if (copy) copy.textContent = `Falha ao copiar: ${err.message}`;
-    }
-  }
-
-  function setProfileContext(profileId, confirmed, persist = true) {
-    state.selectedProfileId = profileId;
-    for (const id of ["confirm-profile-id", "draft-profile-id", "approve-profile-id"]) {
-      const el = $(id);
-      if (el) el.value = profileId;
-    }
-    setNotice(
-      "profile-status",
-      confirmed ? "success" : "warning",
-      confirmed
-        ? `Perfil confirmado: ${profileId}. ID preenchido no Rascunho e na Exportação.`
-        : `Perfil importado e salvo: ${profileId}. Confirme para liberar o rascunho.`
-    );
-    setNotice(
-      "draft-profile-status",
-      confirmed ? "success" : "warning",
-      confirmed
-        ? `Perfil confirmado: ${profileId}. Pronto para gerar o rascunho.`
-        : `Perfil importado (ID ${profileId}), pendente de confirmação. Confirme na aba Perfil.`
-    );
-    setNotice(
-      "export-profile-id",
-      confirmed ? "success" : "warning",
-      confirmed
-        ? `Perfil confirmado: ${profileId}`
-        : `Perfil importado (pendente de confirmação): ${profileId}`
-    );
-    const generateButton = document.querySelector('#form-generate button[type="submit"]');
-    if (generateButton) generateButton.disabled = !confirmed;
-    if (persist) {
-      try {
-        localStorage.setItem(STATE_KEY, JSON.stringify({ id: profileId, confirmed }));
-      } catch {
-        return;
-      }
-    }
-  }
-
-  function restoreProfileContext() {
-    try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (saved && saved.id) setProfileContext(saved.id, Boolean(saved.confirmed), false);
-    } catch {
-      return;
-    }
-  }
-
-  function renderExportPreview(fmt, data) {
-    const container = $("export-preview");
-    if (!container) return;
-    container.innerHTML = "";
-    if (state.previewUrl) {
-      URL.revokeObjectURL(state.previewUrl);
-      state.previewUrl = null;
-    }
-    if (fmt === "md") {
-      const pre = document.createElement("pre");
-      pre.textContent = data;
-      container.appendChild(pre);
-      return;
-    }
-    const url = URL.createObjectURL(data);
-    state.previewUrl = url;
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = `Prévia ${fmt.toUpperCase()}`;
-    container.appendChild(img);
-  }
-
-  async function loadExportPreview() {
-    const container = $("export-preview");
-    const button = $("download-preview");
-    if (button) button.disabled = true;
-    const draftId = state.exportDraftId || $("approve-draft-id").value.trim();
-    if (!container) return;
-    if (!draftId) {
-      container.textContent = "Informe ou aprove um draft para ver a prévia.";
-      return;
-    }
-    const fmt = $("export-format").value.trim() || "pdf";
-    container.textContent = `Carregando prévia ${fmt.toUpperCase()}...`;
-    try {
-      const url = `${API_BASE}/exports/${encodeURIComponent(draftId)}/preview?fmt=${fmt}`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(detail || response.statusText);
-      }
-      if (fmt === "md") {
-        renderExportPreview(fmt, await response.text());
-      } else {
-        renderExportPreview(fmt, await response.blob());
-      }
-      if (button) {
-        button.dataset.downloadUrl = `${API_BASE}/exports/${encodeURIComponent(draftId)}/download?fmt=${fmt}`;
-        button.dataset.downloadName = `curriculo.${fmt}`;
-        button.disabled = false;
-        button.textContent = `Baixar prévia ${fmt.toUpperCase()}`;
-      }
-    } catch (err) {
-      container.textContent = `Erro na prévia: ${err.message}`;
-    }
-  }
-
-  function restoreExportContext() {
-    try {
-      const saved = localStorage.getItem(EXPORT_KEY);
-      if (!saved) return;
-      state.exportDraftId = saved;
-      const input = $("approve-draft-id");
-      if (input) input.value = saved;
-      loadExportPreview();
-    } catch {
-      return;
-    }
-  }
-
-  async function call(method, path, body) {
-    const options = { method, headers: {} };
-    if (body !== undefined) {
-      options.headers["Content-Type"] = "application/json";
+async function api(path, body) {
+  const options = {};
+  if (body !== undefined) {
+    options.method = "POST";
+    if (body instanceof FormData) options.body = body;
+    else {
+      options.headers = {"Content-Type":"application/json"};
       options.body = JSON.stringify(body);
     }
-    const response = await fetch(API_BASE + path, options);
-    let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      data = null;
+  }
+  const response = await fetch("/api" + path, options);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw {status:response.status, detail:data?.detail};
+  return data;
+}
+
+const busy = new Set();
+async function run(id, status, label, action, current = () => true) {
+  if (busy.has(id)) return;
+  busy.add(id);
+  $(id).disabled = true;
+  sync();
+  const notice = $(status);
+  notice.className = "loading";
+  notice.textContent = label;
+  try {
+    await action();
+    if (current() && notice.textContent === label) notice.textContent = "";
+  } catch (error) {
+    if (current()) {
+      notice.className = "error";
+      notice.textContent = explain(error);
     }
-    if (!response.ok) {
-      const detail = data && data.detail ? String(data.detail) : response.statusText;
-      throw new Error(detail);
-    }
-    return data;
+  } finally {
+    if (current()) notice.classList.remove("loading");
+    busy.delete(id);
+    $(id).disabled = false;
+    sync();
   }
+}
 
-  function view(name) {
-    document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
-    document.getElementById("view-" + name)?.classList.add("active");
-    document.querySelectorAll(".tab").forEach((b) =>
-      b.classList.toggle("active", b.dataset.view === name)
-    );
+function resetReview() {
+  revision++;
+  draftId = null;
+  $("review").hidden = true;
+  $("draft-status").textContent = $("approval-status").textContent = "";
+  const context = $("context");
+  context.replaceChildren();
+  if (profile?.confirmed) add(context, "p", profile.contact?.full_name || "Perfil confirmado");
+  else add(context, "a", "Importe e confirme seu perfil").href = "#perfil";
+  if (job) jobHeading(context, job);
+  else add(context, "a", "Selecione uma vaga").href = "#vagas";
+  sync();
+}
+
+function showProfile(value) {
+  profile = value;
+  save(profileKey, JSON.stringify({id:value.id, confirmed:value.confirmed}));
+  $("profile-card").hidden = false;
+  resume($("profile"), value);
+  $("confirm").hidden = value.confirmed;
+  $("next").hidden = !value.confirmed;
+  $("profile-status").textContent = value.confirmed ? "Perfil confirmado." : "Confira os dados e confirme seu perfil.";
+  resetReview();
+}
+
+function upload(file) {
+  if ($("file").disabled) return;
+  $("file").value = "";
+  if (!file?.size || !/\.(pdf|docx)$/i.test(file.name)) {
+    $("profile-status").textContent = "Escolha um arquivo PDF ou DOCX com conteúdo.";
+    return;
   }
-
-  function parseCsv(value) {
-    return value
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-
-  function renderSourceStatus(sources) {
-    const el = $("source-status");
-    if (!el) return;
-    if (!sources || !sources.length) {
-      el.textContent = "Nenhuma fonte consultada.";
-      return;
-    }
-    const lines = sources.map((s) => {
-      const parts = [
-        `fonte=${s.source}`,
-        `status=${s.status}`,
-        `configurada=${s.configured ? "sim" : "nao"}`,
-        `resultados=${s.results_count ?? 0}`,
-      ];
-      if (s.error) parts.push(`erro=${s.error}`);
-      return parts.join(" | ");
-    });
-    el.textContent = lines.join("\n");
-  }
-
-  function renderJobList() {
-    const list = $("job-list");
-    list.innerHTML = "";
-    state.jobs.forEach((job) => {
-      const li = document.createElement("li");
-      li.className = "job-item";
-      const company = job.company || "Empresa desconhecida";
-      const location = job.location ? ` (${job.location})` : "";
-      li.textContent = `${job.title} — ${company}${location}`;
-      if (job.id === state.selectedJobId) li.classList.add("selected");
-      li.addEventListener("click", () => {
-        rememberSelectedJob(job);
-        document.querySelectorAll(".job-item").forEach((el) => el.classList.remove("selected"));
-        li.classList.add("selected");
-        const draftJob = $("draft-job-id");
-        if (draftJob) draftJob.value = job.id;
-        analyzeJob(job.id);
-      });
-      list.appendChild(li);
-    });
-  }
-
-  async function refreshJobs() {
-    try {
-      const data = await call("GET", "/jobs/list");
-      state.jobs = (data && data.jobs) || [];
-      if (!state.selectedJobId && state.jobs[0]) rememberSelectedJob(state.jobs[0]);
-      renderJobList();
-      return data;
-    } catch (err) {
-      return { error: err.message };
-    }
-  }
-
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      view(tab.dataset.view);
-      if (tab.dataset.view === "jobs") refreshJobs();
-      if (tab.dataset.view === "export") loadExportPreview();
-    });
+  run("file", "profile-status", "Importando currículo…", async () => {
+    const body = new FormData();
+    body.append("file", file);
+    const data = await api("/profiles/import", body);
+    if (data.persisted === false) throw {status:503};
+    showProfile(data.profile);
   });
+}
+$("file").onchange = event => upload(event.target.files[0]);
+$("file").oncancel = () => upload();
+$("drop").ondragover = event => {
+  event.preventDefault();
+  $("drop").classList.add("over");
+};
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = event => {
+  event.preventDefault();
+  $("drop").classList.remove("over");
+  upload(event.dataTransfer.files[0]);
+};
+$("confirm").onclick = () => run("confirm", "profile-status", "Confirmando perfil…", async () => {
+  showProfile((await api("/profiles/" + encode(profile.id) + "/confirm", {})).profile);
+});
 
-  $("form-import").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearResult("profile-result");
-    const file_path = $("file-path").value.trim();
-    try {
-      const data = await call("POST", "/profiles/import", { file_path });
-      $("profile-result").textContent = JSON.stringify(data, null, 2);
-      if (data?.persisted === false) {
-        setNotice(
-          "profile-status",
-          "error",
-          `Falha ao salvar o perfil: ${data.persistence_error || "erro desconhecido"}`
-        );
-        return;
+function jobUrl(item) {
+  for (const raw of [item?.apply_url, item?.job_url, item?.source_url, item?.url]) {
+    if (!URL.canParse(raw)) continue;
+    const url = new URL(raw);
+    if (["https:", "http:"].includes(url.protocol)) return url.href;
+  }
+}
+function link(parent, item) {
+  const url = jobUrl(item);
+  if (!url) return add(parent, "span", "Link indisponível");
+  const anchor = add(parent, "a", "Abrir anúncio");
+  anchor.href = url;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+}
+function jobHeading(parent, item) {
+  add(parent, "h3", [item.title, item.company].filter(Boolean).join(" · "));
+  link(parent, item);
+}
+const sourceName = key => ({radar_empregos:"Radar de Empregos", jooble:"Jooble", serpapi:"SerpAPI", tavily:"Tavily"})[key] || key;
+let analysisVersion = 0;
+async function select(item, button) {
+  const version = ++analysisVersion;
+  const panel = $("analysis");
+  job = item;
+  save(selectionKey, item?.id || "");
+  resetReview();
+  $("detail").hidden = !job;
+  if (!job) return;
+  for (const control of $("jobs").querySelectorAll("button")) {
+    control.setAttribute("aria-pressed", String(control === button));
+    control.disabled = control === button;
+  }
+  panel.replaceChildren();
+  jobHeading(panel, item);
+  const status = add(panel, "p", "Analisando vaga…");
+  try {
+    const data = await api("/jobs/analyze?job_id=" + encode(item.id), {});
+    if (version !== analysisVersion) return;
+    if (data.job_url) item.job_url = data.job_url;
+    panel.replaceChildren();
+    jobHeading(panel, item);
+    const a = data.analysis;
+    list(panel, "Obrigatórios", a.required_skills?.length ? a.required_skills : ["Não informados"]);
+    list(panel, "Desejáveis", a.nice_to_have?.length ? a.nice_to_have : ["Não informados"]);
+    list(panel, "Responsabilidades", a.responsibilities?.filter(text =>
+      text !== "Perform " + item.title + " responsibilities"));
+  } catch (error) {
+    if (version === analysisVersion) status.textContent = explain(error);
+  } finally {
+    if (version === analysisVersion) button.disabled = false;
+  }
+}
+
+function showJobs(items, preferred) {
+  const root = $("jobs");
+  root.replaceChildren();
+  $("empty").hidden = items.length > 0;
+  const chosen = items.find(item => item.id === preferred) || items[0];
+  let selected;
+  for (const item of items) {
+    const card = add(root, "article", "");
+    const button = add(card, "button", item.title);
+    button.onclick = () => {
+      select(item, button);
+      if (matchMedia("(max-width: 47.99rem)").matches) {
+        $("detail").tabIndex = -1;
+        $("detail").focus();
+        $("detail").scrollIntoView();
       }
-      const profileId = data?.profile?.id;
-      if (profileId) setProfileContext(profileId, false);
-    } catch (err) {
-      $("profile-result").textContent = "Erro: " + err.message;
-      setNotice("profile-status", "error", `Falha na importação: ${err.message}`);
-    }
-  });
-
-  $("form-confirm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearResult("profile-result");
-    const profileId = $("confirm-profile-id").value.trim();
-    try {
-      const data = await call("POST", `/profiles/${encodeURIComponent(profileId)}/confirm`);
-      $("profile-result").textContent = JSON.stringify(data, null, 2);
-      const confirmedId = data?.profile?.id || profileId;
-      setProfileContext(confirmedId, true);
-      setNotice(
-        "profile-status",
-        "success",
-        `Perfil confirmado: ${confirmedId}. ID preenchido no Rascunho e na Exportação.`
-      );
-    } catch (err) {
-      $("profile-result").textContent = "Erro: " + err.message;
-      setNotice("profile-status", "error", `Falha na confirmação: ${err.message}`);
-    }
-  });
-
-  $("form-search").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearResult("search-result");
-    clearResult("source-status");
-    const form = event.target;
-    const payload = {
-      role: form.role.value.trim(),
-      location: form.location.value.trim() || null,
-      seniority: form.seniority.value.trim() || null,
-      work_model: form.work_model.value.trim() || null,
-      technologies: parseCsv(form.technologies.value || ""),
-      limit: Number(form.limit.value || 15),
     };
-    const source = form.sources.value.trim();
-    if (source) payload.sources = [source];
-
-    const submit = form.querySelector('button[type="submit"]');
-    setLoading("search-loading", true);
-    if (submit) submit.disabled = true;
-    try {
-      const data = await call("POST", "/jobs/discover", payload);
-      renderSourceStatus(data?.sources || []);
-      state.jobs = (data && data.jobs) || [];
-      rememberSelectedJob(state.jobs[0]);
-      if (!state.jobs[0]) state.selectedJobId = null;
-      renderJobList();
-      $("search-result").textContent = JSON.stringify(
-        {
-          total_found: data?.total_found ?? 0,
-          total_persisted: data?.total_persisted ?? 0,
-          filters: data?.filters ?? payload,
-          jobs: state.jobs,
-        },
-        null,
-        2
-      );
-      const found = data?.total_persisted ?? 0;
-      setNotice(
-        "jobs-status",
-        found > 0 ? "success" : "warning",
-        found > 0
-          ? `Consulta concluída: ${found} vaga(s) encontrada(s).`
-          : "Consulta concluída, mas nenhuma vaga foi encontrada com esses filtros."
-      );
-      view("jobs");
-    } catch (err) {
-      $("search-result").textContent = "Erro: " + err.message;
-      setNotice("jobs-status", "error", `Falha na consulta de vagas: ${err.message}`);
-      view("jobs");
-    } finally {
-      setLoading("search-loading", false);
-      if (submit) submit.disabled = false;
-    }
-  });
-
-  async function analyzeJob(jobId) {
-    clearResult("analysis-result");
-    try {
-      const data = await call("POST", `/jobs/analyze?job_id=${encodeURIComponent(jobId)}`);
-      $("analysis-result").textContent = JSON.stringify(data, null, 2);
-    } catch (err) {
-      $("analysis-result").textContent = "Erro: " + err.message;
-    }
+    if (item === chosen) selected = button;
+    add(button, "span", item.location || "Local não informado");
+    const status = {active:"Ativa", expired:"Expirada"}[item.status] || "Não verificada";
+    add(card, "p", [item.origin_phrase, status].filter(Boolean).join(" · "));
+    link(card, item);
   }
+  select(chosen, selected);
+}
 
-  $("form-generate").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearResult("draft-result");
-    const form = event.target;
-    const submit = form.querySelector('button[type="submit"]');
-    const payload = {
-      profile_id: form.profile_id.value.trim(),
-      job_id: form.job_id.value.trim(),
-    };
-    const label = $("draft-loading-label");
-    let seconds = 0;
-    if (label) label.textContent = "Gerando rascunho com IA... 0s";
-    setLoading("draft-loading", true);
-    if (submit) submit.disabled = true;
-    state.draftTimer = window.setInterval(() => {
-      seconds += 1;
-      if (label) label.textContent = `Gerando rascunho com IA... ${seconds}s`;
-    }, 1000);
-    try {
-      const data = await call("POST", "/drafts/generate", payload);
-      $("draft-result").textContent = JSON.stringify(data, null, 2);
-      if (data?.job_url) {
-        state.selectedJobUrl = data.job_url;
-        updateJobLink();
-      }
-      if (data && data.draft_id) {
-        $("approve-draft-id").value = data.draft_id;
-        setNotice(
-          "export-profile-id",
-          "success",
-          `Perfil confirmado: ${payload.profile_id} · Rascunho: ${data.draft_id}`
-        );
-      }
-    } catch (err) {
-      $("draft-result").textContent = "Erro: " + err.message;
-    } finally {
-      window.clearInterval(state.draftTimer);
-      state.draftTimer = null;
-      setLoading("draft-loading", false);
-      if (submit) submit.disabled = false;
+let listVersion = 0;
+function refresh() {
+  const version = ++listVersion;
+  run("refresh", "jobs-status", "Carregando vagas…", async () => {
+    const data = await api("/jobs/list");
+    if (version !== listVersion) return;
+    showJobs(data.jobs, job?.id || read(selectionKey));
+    $("jobs-status").textContent = data.jobs.length ? "Vagas salvas disponíveis — " + data.jobs.length : "Nenhuma vaga salva. Inicie uma busca.";
+  }, () => version === listVersion);
+}
+$("refresh").onclick = refresh;
+
+$("form-search").onsubmit = event => {
+  event.preventDefault();
+  const payload = Object.fromEntries(new FormData(event.target));
+  payload.limit = Number(payload.limit);
+  payload.technologies = payload.technologies.split(",").map(t => t.trim()).filter(Boolean);
+  if (payload.sources) payload.sources = [payload.sources];
+  else delete payload.sources;
+  for (const key of ["location","seniority","work_model"]) payload[key] ||= null;
+  run("search", "search-status", "Consultando fontes…", async () => {
+    const data = await api("/jobs/discover", payload);
+    listVersion++;
+    searched = true;
+    $("sources").replaceChildren();
+    add($("sources"), "strong", "Última busca · Encontradas — " + data.total_found + " · Salvas — " + data.total_persisted);
+    for (const s of data.sources || []) {
+      const message = s.status === "error" ? "Falha na consulta. Tente novamente." :
+        s.status === "skipped" ? (s.configured ? "Consulta ignorada" : "Fonte não configurada") :
+        "Resultados — " + s.results_count;
+      add($("sources"), "p", sourceName(s.source) + " · " + message);
     }
+    $("jobs-status").className = "";
+    $("jobs-status").textContent = data.jobs.length ? "Vagas exibidas — " + data.jobs.length : "Nenhuma vaga disponível. Ajuste os filtros.";
+    showJobs(data.jobs);
+    location.hash = "vagas";
   });
+};
 
-  $("form-approve").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearResult("export-result");
-    const draft_id = $("approve-draft-id").value.trim();
-    try {
-      const data = await call("POST", "/applications/approve", { draft_id });
-      $("export-result").textContent = JSON.stringify(data, null, 2);
-      state.exportDraftId = data?.draft?.id || data?.application?.draft_id || draft_id;
-      $("approve-draft-id").value = state.exportDraftId;
-      if (data?.job_url) {
-        state.selectedJobUrl = data.job_url;
-        state.selectedJobId = data?.job_id || state.selectedJobId;
-        state.selectedJobTitle = data?.draft?.job_title || state.selectedJobTitle;
-        updateJobLink();
-      }
-      if (data?.profile_id) setProfileContext(data.profile_id, true);
-      setNotice(
-        "export-profile-id",
-        "success",
-        `Perfil confirmado: ${data?.profile_id || state.selectedProfileId || "—"} · Rascunho: ${state.exportDraftId}`
-      );
-      try {
-        localStorage.setItem(EXPORT_KEY, state.exportDraftId);
-      } catch {
-        setNotice("export-profile-id", "warning", "Prévia disponível, mas não persistida no navegador.");
-      }
-      loadExportPreview();
-    } catch (err) {
-      $("export-result").textContent = "Erro: " + err.message;
-      setNotice("export-profile-id", "error", `Falha na aprovação: ${err.message}`);
+$("generate").onclick = () => {
+  resetReview();
+  const version = revision;
+  run("generate", "draft-status", "Gerando rascunho com IA…", async () => {
+    const data = await api("/drafts/generate", {profile_id:profile.id, job_id:job.id});
+    if (version !== revision) return;
+    if (data.job_url) {
+      job.job_url = data.job_url;
+      const context = $("context");
+      context.replaceChildren();
+      add(context, "p", profile.contact?.full_name || "Perfil confirmado");
+      jobHeading(context, job);
     }
-  });
+    const rendered = resume($("resume"), data.draft.content);
+    checks($("checks"), data);
+    $("review").hidden = false;
+    if (rendered && data.validation.ok === true) draftId = data.draft_id;
+    $("draft-status").textContent = rendered ? "Confira o currículo e a validação abaixo." :
+      "Rascunho vazio. Confira seu perfil e tente novamente.";
+  }, () => version === revision);
+};
 
-  $("export-format").addEventListener("change", loadExportPreview);
-  $("load-preview").addEventListener("click", loadExportPreview);
-  $("copy-job-link").addEventListener("click", copyJobLink);
-  $("download-preview").addEventListener("click", () => {
-    const button = $("download-preview");
-    const url = button?.dataset.downloadUrl;
-    if (!url) return;
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = button.dataset.downloadName || "curriculo.pdf";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  });
+$("approve").onclick = () => {
+  if (!draftId || $("approve").disabled) return;
+  const version = revision;
+  const id = draftId;
+  const item = job;
+  run("approve", "approval-status", "Aprovando currículo…", async () => {
+    const data = await api("/applications/approve", {draft_id:id});
+    exportId = id;
+    approvedJob = {title:item.title, company:item.company, job_url:jobUrl(data) || jobUrl(item)};
+    save(exportKey, id);
+    save(exportKey + "-job", JSON.stringify({id, job:approvedJob}));
+    showExport();
+    if (version === revision) {
+      $("approval-status").textContent = "Currículo aprovado.";
+      if (location.hash === "#exportacao") preview();
+      else location.hash = "exportacao";
+    }
+  }, () => version === revision);
+};
 
-  restoreProfileContext();
-  restoreExportContext();
-  updateJobLink();
-  view("profile");
-  refreshJobs();
-})();
+function showExport() {
+  $("pending").hidden = true;
+  $("export").hidden = false;
+  $("approved").textContent = "Currículo aprovado para exportação.";
+  if (approvedJob) jobHeading($("approved"), approvedJob);
+  $("copy").disabled = !jobUrl(approvedJob);
+  $("copy-status").textContent = "";
+  $("preview").replaceChildren();
+  $("download").removeAttribute("href");
+}
+
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(jobUrl(approvedJob));
+    $("copy-status").textContent = "Link copiado.";
+  } catch {
+    $("copy-status").textContent = "Não foi possível copiar. Abra o anúncio e copie o endereço.";
+  }
+};
+
+let previewVersion = 0;
+let imageUrl;
+async function preview() {
+  const version = ++previewVersion;
+  const fmt = $("format").value;
+  const base = "/api/exports/" + encode(exportId);
+  const panel = $("preview");
+  $("download").href = base + "/download?fmt=" + fmt;
+  $("download").download = "curriculo." + fmt;
+  $("preview-button").disabled = true;
+  panel.textContent = "Carregando prévia…";
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  try {
+    const response = await fetch(base + "/preview?fmt=" + fmt);
+    if (!response.ok) throw new Error();
+    const data = fmt === "md" ? await response.text() : await response.blob();
+    if (version !== previewVersion) return;
+    panel.replaceChildren();
+    if (fmt === "md") add(panel, "pre", data);
+    else if (fmt === "pdf") {
+      const frame = add(panel, "iframe", "");
+      frame.title = "Prévia do currículo em PDF";
+      imageUrl = URL.createObjectURL(data);
+      frame.src = imageUrl;
+    }
+    else {
+      const img = add(panel, "img", "");
+      img.alt = "Prévia do currículo em " + fmt.toUpperCase();
+      imageUrl = URL.createObjectURL(data);
+      img.src = imageUrl;
+    }
+  } catch {
+    if (version === previewVersion) panel.textContent = "Prévia indisponível. Tente atualizar a prévia.";
+  } finally {
+    if (version === previewVersion) $("preview-button").disabled = false;
+  }
+}
+$("format").onchange = $("preview-button").onclick = preview;
+
+function saved(key) {
+  try { return JSON.parse(read(key)); } catch { return null; }
+}
+const previous = saved(profileKey);
+resetReview();
+if (previous?.id) {
+  run("file", "profile-status", "Recuperando perfil…", async () => {
+    showProfile((await api("/profiles/" + encode(previous.id))).profile);
+  });
+}
+if (exportId) {
+  const stored = saved(exportKey + "-job");
+  if (stored?.id === exportId) approvedJob = stored.job;
+  showExport();
+}
+navigate();
+refresh();

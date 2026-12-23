@@ -1,41 +1,38 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jobrenix — MVP local</title>
-  <link rel="stylesheet" href="/ui/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jobrenix · Currículos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M10 8H21V19Q21 29 10 22' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/ui/styles.css">
+  <script type="module" src="/ui/app.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <h1>Jobrenix</h1>
-    <p class="subtitle">Agente local de busca de vagas e personalização de currículo</p>
-  </header>
-
-  <main class="app">
-    <section id="view-profile" class="view">
-      <h2>Perfil (Master Resume)</h2>
-      <div class="card">
-        <p>Importe um currículo em PDF/DOCX (máx. 10 MB). O sistema valida o arquivo e extrai o perfil.</p>
-        <form id="form-import" class="form-inline">
-          <label for="file-path">Caminho do arquivo local</label>
-          <input id="file-path" name="file_path" type="text" placeholder="/caminho/para/curriculo.pdf" required />
-          <button type="submit">Importar</button>
-        </form>
-        <form id="form-confirm" class="form-inline">
-          <label for="confirm-profile-id">Profile ID (preenchido após importar)</label>
-          <input id="confirm-profile-id" name="profile_id" type="text" placeholder="profile-xxxxxxxxxxxx" required />
-          <button type="submit">Confirmar perfil</button>
-        </form>
-        <div id="profile-status" class="notice">Nenhum perfil confirmado ainda.</div>
-        <div id="profile-result" class="result"></div>
-      </div>
-    </section>
-
-    <section id="view-search" class="view">
-      <h2>Busca de vagas</h2>
-      <div class="card">
-        <p>Execute descoberta real em fontes configuradas. Fontes sem configuração retornam status skipped.</p>
+<header><h1>Jobrenix</h1></header>
+<main>
+  <nav aria-label="Etapas">
+    <a href="#perfil">1 Perfil</a>
+    <a href="#busca">2 Busca</a>
+    <a href="#vagas">3 Vagas</a>
+    <a href="#rascunho">4 Revisão</a>
+    <a href="#exportacao">5 Exportação</a>
+  </nav>
+  <p id="storage" role="status"></p>
+  <section id="view-perfil">
+    <h2>Seu perfil</h2>
+    <label id="drop">Arraste seu currículo aqui ou selecione um arquivo PDF ou DOCX
+      <input id="file" type="file" accept=".pdf,.docx">
+    </label>
+    <p role="status" id="profile-status"></p>
+    <article id="profile-card" hidden>
+      <div id="profile"></div>
+      <button id="confirm">Confirmar perfil</button>
+      <a href="#busca" id="next">Buscar vagas</a>
+    </article>
+  </section>
+  <section id="view-busca" hidden>
+    <h2>Busca de vagas</h2>
         <form id="form-search" class="form-grid">
           <label>Cargo <input name="role" required /></label>
           <label>Localização <input name="location" /></label>
@@ -69,82 +66,53 @@
               <option value="tavily">Tavily</option>
             </select>
           </label>
-          <button type="submit">Buscar vagas</button>
+          <button id="search" type="submit">Buscar vagas</button>
         </form>
-        <div id="search-loading" class="loading" hidden>
-          <span class="loading-label">Consultando fontes de vagas...</span>
-          <div class="progress"><div class="progress-bar"></div></div>
-        </div>
-        <div id="source-status" class="result"></div>
-        <div id="search-result" class="result"></div>
-      </div>
-    </section>
-
-    <section id="view-jobs" class="view">
-      <h2>Vagas e análise</h2>
-      <div class="card">
-        <p>Selecione uma vaga para analisar e ver requisitos, correspondências e lacunas.</p>
-        <div id="jobs-status" class="notice" role="status" aria-live="polite"></div>
-        <ul id="job-list" class="job-list"></ul>
-        <div id="analysis-result" class="result"></div>
-      </div>
-    </section>
-
-    <section id="view-draft" class="view">
-      <h2>Rascunho e aprovação</h2>
-      <div class="card">
-        <p>Gere um rascunho para a vaga selecionada, valide e aprove antes de exportar.</p>
-        <div id="draft-profile-status" class="notice">Perfil: nenhum importado ou confirmado ainda.</div>
-        <form id="form-generate" class="form-inline">
-          <input id="draft-profile-id" name="profile_id" type="text" placeholder="profile_id" required />
-          <input id="draft-job-id" name="job_id" type="text" placeholder="job_id" required />
-          <button type="submit">Gerar rascunho</button>
-        </form>
-        <div id="draft-loading" class="loading" hidden>
-          <span id="draft-loading-label" class="loading-label">Gerando rascunho com IA... 0s</span>
-          <div class="progress"><div class="progress-bar"></div></div>
-        </div>
-        <div id="draft-result" class="result"></div>
-      </div>
-    </section>
-
-    <section id="view-export" class="view">
-      <h2>Exportação</h2>
-      <div class="card">
-        <p>Aprovação explícita é obrigatória antes da exportação em PDF, MD e DOCX.</p>
-        <div id="export-profile-id" class="notice">Perfil: nenhum importado ou confirmado ainda.</div>
-        <div id="job-link" class="job-link">Vaga: nenhuma selecionada ainda.</div>
-        <button id="copy-job-link" class="secondary-button" type="button" disabled>Copiar link da vaga</button>
-        <form id="form-approve" class="form-inline">
-          <input id="approve-profile-id" name="profile_id" type="text" placeholder="profile_id" readonly />
-          <input id="approve-draft-id" name="draft_id" type="text" placeholder="draft_id" required />
-          <button type="submit">Aprovar</button>
-        </form>
-        <div class="form-inline">
-          <label for="export-format">Formato da prévia</label>
-          <select id="export-format">
-            <option value="pdf">PDF</option>
-            <option value="docx">DOCX</option>
-            <option value="md">MD</option>
-          </select>
-          <button id="load-preview" class="secondary-button" type="button">Carregar prévia</button>
-        </div>
-        <div id="export-preview" class="export-preview">Aprove um rascunho para ver a prévia.</div>
-        <button id="download-preview" class="download-button" type="button" disabled>Baixar prévia</button>
-        <div id="export-result" class="result"></div>
-      </div>
-    </section>
-
-    <nav class="tab-nav">
-      <button class="tab active" data-view="profile">Perfil</button>
-      <button class="tab" data-view="search">Busca</button>
-      <button class="tab" data-view="jobs">Vagas</button>
-      <button class="tab" data-view="draft">Rascunho</button>
-      <button class="tab" data-view="export">Exportação</button>
-    </nav>
-  </main>
-
-  <p class="foot-note">Interface de apoio local. Segredos e credenciais são configurados apenas no backend.</p>
-  <script src="/ui/app.js?v=2"></script>
+    <p role="status" id="search-status"></p>
+  </section>
+  <section id="view-vagas" hidden>
+    <h2>Vagas e análise</h2>
+    <div id="sources" role="status"></div>
+    <button class="secondary" id="refresh">Atualizar vagas salvas</button>
+    <p role="status" id="jobs-status"></p>
+    <a id="empty" href="#busca" hidden>Buscar vagas</a>
+    <div class="columns">
+      <div id="jobs"></div>
+      <article id="detail" hidden>
+        <div id="analysis" role="status"></div>
+        <a href="#rascunho">Revisar currículo para esta vaga</a>
+      </article>
+    </div>
+  </section>
+  <section id="view-rascunho" hidden>
+    <h2>Revisão do currículo</h2>
+    <div id="context"></div>
+    <button id="generate" disabled>Gerar rascunho</button>
+    <p role="status" id="draft-status"></p>
+    <article id="review" hidden>
+      <div id="resume"></div>
+      <div id="checks"></div>
+      <p>Recomendamos DOCX para sistemas ATS de triagem de currículos.</p>
+      <button id="approve" disabled>Aprovar currículo</button>
+      <p role="status" id="approval-status"></p>
+    </article>
+  </section>
+  <section id="view-exportacao" hidden>
+    <h2>Exportação</h2>
+    <a id="pending" href="#rascunho">Revise e aprove um currículo para exportar</a>
+    <article id="export" hidden>
+      <div id="approved" role="status"></div>
+      <button id="copy" class="secondary">Copiar link da vaga</button>
+      <p id="copy-status" role="status"></p>
+      <label>Formato
+        <select id="format"><option value="pdf">PDF</option><option value="docx">DOCX</option><option value="md">Markdown</option></select>
+      </label>
+      <button class="secondary" id="preview-button">Atualizar prévia</button>
+      <a class="primary" id="download" download>Baixar currículo</a>
+      <p>Recomendamos DOCX para sistemas ATS. A prévia em PDF mostra o arquivo final.</p>
+      <div id="preview" role="status"></div>
+    </article>
+  </section>
+</main>
 </body>
 </html>
