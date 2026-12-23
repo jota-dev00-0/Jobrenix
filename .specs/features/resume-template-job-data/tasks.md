@@ -277,10 +277,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Output contains no `Gaps` or `Keywords` strings
-- [ ] Output contains name, phone, email, LinkedIn, GitHub, projects, education, courses, languages, soft skills when present
-- [ ] Unit test added in `tests/unit/test_exporters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Output contains no `Gaps` or `Keywords` strings
+- [x] Output contains name, phone, email, LinkedIn, GitHub, projects, education, courses, languages, soft skills when present
+- [x] Unit test added in `tests/unit/test_exporters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

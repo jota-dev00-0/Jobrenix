@@ -279,3 +279,25 @@ def test_pdf_project_counts_0_3_6(tmp_path):
             assert body.count("Projeto") == count
             for i in range(count):
                 assert f"Projeto{i}" in body and f"github.com/example/api{i}" in body
+
+
+def test_markdown_complete_without_review(tmp_path):
+    from services.exporters.md_exporter import export_md
+
+    draft = sample()
+    draft.content.keywords = ["internal"]
+    text = export_md(draft, tmp_path / "a.md").read_text()
+    for value in (
+        "Pessoa Exemplo",
+        "00000",
+        "dev@example.org",
+        "linkedin.example",
+        "github.example",
+        "Projeto2",
+        "Instituto Virtual",
+        "Cloud Básico",
+        "Português",
+        "Organização",
+    ):
+        assert value in text
+    assert not any(v in text for v in ("Gaps", "Keywords", "internal", "Kubernetes"))
