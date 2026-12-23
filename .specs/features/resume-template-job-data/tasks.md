@@ -396,9 +396,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Generating twice for the same job does not re-run analysis
-- [ ] Unit test added in `tests/unit/test_resume_generator.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Generating twice for the same job does not re-run analysis
+- [x] Unit test added in `tests/unit/test_resume_generator.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

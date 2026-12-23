@@ -178,3 +178,27 @@ def test_repository_is_not_contact() -> None:
     profile = extract_profile(profile_id="p", workspace_id="w",
                               text="Projects\nhttps://github.com/example/repo")
     assert profile.contact.github is None
+
+
+def test_generation_reuses_analysis_after_invalid_provider_schema(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+
+    from services import draft_flow, job_analysis_store
+
+    job = _job()
+    job.description = "Requisitos: Python"
+    provider = CapturingLLM({"role": []})
+    monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
+    monkeypatch.setattr(draft_flow, "_ensure_job", lambda *args, **kw: job)
+    monkeypatch.setattr(draft_flow, "_ensure_profile", lambda *args, **kw: _profile())
+    monkeypatch.setattr(draft_flow, "_collect_evidence", lambda *args, **kw: _evidence())
+    monkeypatch.setattr(draft_flow, "JobRepository", MagicMock())
+    monkeypatch.setattr(draft_flow, "DraftRepository", MagicMock())
+    monkeypatch.setattr(draft_flow, "AuditRepository", MagicMock())
+    monkeypatch.setattr(draft_flow, "audit_skill_execution", MagicMock())
+    for _ in range(2):
+        result = draft_flow.generate_and_store_draft(
+            MagicMock(), workspace_id="ws1", profile_id="p", job_id=job.id
+        )
+        assert result.analysis["required_skills"] == ["Python"]
+    assert len(provider.prompts) == 1

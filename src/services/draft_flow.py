@@ -19,7 +19,7 @@ from infra.repositories.profile_repo import ProfileRepository
 from services.audit import audit_skill_execution
 from services.evidence_builder import build_profile_evidence
 from services.exporters.service import export_approved_draft
-from services.job_analyzer import analyze_job
+from services.job_analysis_store import get_or_analyze_job
 from services.matching import assess_match
 from services.rag import index_evidence, retrieve_evidence
 from services.resume_generator import generate_resume_draft
@@ -76,21 +76,6 @@ def _llm_for_generation(*, job: Job, profile: CandidateProfile) -> LLMProvider:
         }
     }
     return build_llm(mock_payload=payload)
-
-
-def _analysis_llm_for_job(job: Job) -> LLMProvider:
-    reqs = job.requirements or []
-    return build_llm(
-        mock_payload={
-            "role": job.title,
-            "company": job.company,
-            "location": job.location,
-            "seniority": None,
-            "responsibilities": [f"Perform {job.title} responsibilities"],
-            "required_skills": reqs,
-            "nice_to_have": [],
-        }
-    )
 
 
 def _ensure_profile(db, *, workspace_id: str, profile_id: str) -> CandidateProfile:
@@ -165,7 +150,7 @@ def generate_and_store_draft(
     profile = _ensure_profile(db, workspace_id=workspace_id, profile_id=profile_id)
     job = _ensure_job(db, workspace_id=workspace_id, job_id=job_id)
 
-    analysis = analyze_job(text=job.description or job.title, llm=_analysis_llm_for_job(job))
+    analysis = get_or_analyze_job(job, repo=JobRepository(db))
     evidence = _collect_evidence(
         db, profile=profile, job=job, analysis_requirements=analysis.required_skills
     )
