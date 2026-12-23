@@ -141,3 +141,20 @@ def test_jobs_analyze_includes_job_id_and_published_at(monkeypatch) -> None:
     assert body["job_url"] == "https://example.com/1"
     assert body["published_at"] == "2026-12-01T00:00:00+00:00"
     app.dependency_overrides.clear()
+
+
+def test_origin_phrase_precision():
+    from api.routes_jobs import origin_phrase
+
+    data = {
+        "source": "jooble",
+        "publisher": "Board",
+        "published_at": "2026-01-02",
+        "date_precision": "updated",
+    }
+    assert (
+        origin_phrase(data)
+        == "empresa não informada · publicada no Board · "
+        "atualizada em 02/01/2026 · encontrada via Jooble"
+    )
+    assert "data não informada" in origin_phrase({"source": "radar_empregos"})

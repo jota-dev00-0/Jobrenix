@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal, cast
+
 from pydantic import HttpUrl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -96,7 +98,9 @@ class JobRepository:
         return Job(
             id=record.id,
             published_at=record.published_at,
-            date_precision=record.date_precision,
+            date_precision=cast(
+                Literal["updated", "exact", "approximate"] | None, record.date_precision
+            ),
             publisher=record.publisher,
             apply_url=record.apply_url,
             workspace_id=record.workspace_id,

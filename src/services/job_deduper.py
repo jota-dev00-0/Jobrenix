@@ -25,7 +25,7 @@ def provenance(*jobs: Job) -> dict[str, list[str]]:
     for job in jobs:
         meta = job.raw_metadata
         options = [o for o in meta.get("apply_options") or [] if isinstance(o, dict)]
-        values = {
+        values: dict[str, list[object]] = {
             "links": [
                 str(job.source_url),
                 job.apply_url,

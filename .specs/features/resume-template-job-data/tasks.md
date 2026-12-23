@@ -610,10 +610,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Phrase includes company, publisher, date precision and source; absent company yields "empresa não informada"
-- [ ] No active claim without evidence for Radar jobs
-- [ ] Unit tests updated in `tests/unit/test_jobs_api.py`
-- [ ] Full gate passes with no silent test deletions
+- [x] Phrase includes company, publisher, date precision and source; absent company yields "empresa não informada"
+- [x] No active claim without evidence for Radar jobs
+- [x] Unit tests updated in `tests/unit/test_jobs_api.py`
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

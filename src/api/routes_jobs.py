@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,9 +13,39 @@ from infra.repositories.job_repo import JobRepository
 from infra.repositories.tool_execution_repo import ToolExecutionRepository
 from infra.sources.radar import RadarEmpregosSource
 from services.job_analysis_store import get_or_analyze_job
+from services.job_origin import parse_date
 from services.job_search import discover_jobs
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+def origin_phrase(data: dict) -> str:
+    company = data.get("company") or "empresa não informada"
+    publisher = data.get("publisher")
+    platform = f"publicada no {publisher}" if publisher else "plataforma não informada"
+    source = data.get("source") or "não informada"
+    label = {
+        "serpapi": "SerpAPI",
+        "jooble": "Jooble",
+        "radar_empregos": "Radar Empregos",
+        "tavily": "Tavily",
+    }.get(source, source)
+    date = parse_date(data.get("published_at"))
+    precision = data.get("date_precision")
+    if not date:
+        when = " · data não informada"
+    elif precision == "updated":
+        when = f" · atualizada em {date:%d/%m/%Y}"
+    elif precision == "approximate":
+        days = max(0, (datetime.now(UTC) - date).days)
+        when = f" há cerca de {days} dia" + ("" if days == 1 else "s")
+    else:
+        when = f" em {date:%d/%m/%Y}"
+    return f"{company} · {platform}{when} · encontrada via {label}"
+
+
+def _card(data: dict) -> dict:
+    return {**data, "origin_phrase": origin_phrase(data)}
 
 
 def _published_at(job: Job) -> str | None:
@@ -91,7 +121,7 @@ def list_jobs_endpoint(
 ):
     repo = JobRepository(db)
     jobs = repo.list_jobs(workspace_id=workspace_id, status=status)
-    return {"jobs": [job.model_dump(mode="json") for job in jobs]}
+    return {"jobs": [_card(job.model_dump(mode="json")) for job in jobs]}
 
 
 @router.get("/search")
@@ -110,7 +140,7 @@ def search_jobs_endpoint(
         if location and location.lower() not in (job.location or "").lower():
             continue
         filtered.append(job)
-    return {"jobs": [job.model_dump(mode="json") for job in filtered]}
+    return {"jobs": [_card(job.model_dump(mode="json")) for job in filtered]}
 
 
 @router.post("/discover")
@@ -120,7 +150,7 @@ def discover_jobs_endpoint(
 ):
     job_repo = JobRepository(db)
     tool_repo = ToolExecutionRepository(db)
-    return discover_jobs(
+    result = discover_jobs(
         role=request.role,
         location=request.location,
         seniority=request.seniority,
@@ -132,6 +162,10 @@ def discover_jobs_endpoint(
         job_repo=job_repo,
         tool_execution_repo=tool_repo,
     )
+    jobs = result["jobs"]
+    if not isinstance(jobs, list):
+        raise TypeError("Expected a list of jobs")
+    return {**result, "jobs": [_card(item) for item in jobs]}
 
 
 @router.post("/analyze")
