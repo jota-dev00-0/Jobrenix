@@ -356,10 +356,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Repeated calls with unchanged description return the cached analysis without calling the LLM
-- [ ] Changed description triggers recomputation
-- [ ] Unit test added in `tests/unit/test_job_analyzer.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Repeated calls with unchanged description return the cached analysis without calling the LLM
+- [x] Changed description triggers recomputation
+- [x] Unit test added in `tests/unit/test_job_analyzer.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

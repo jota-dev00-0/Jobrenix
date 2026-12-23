@@ -29,7 +29,12 @@ class JobRepository:
             existing.raw_metadata_json = merged
             existing.company = existing.company or job.company
             existing.location = existing.location or job.location
-            existing.description = existing.description or job.description
+            if job.description and existing.description != job.description:
+                existing.description = job.description
+                existing.analysis_json = None
+                existing.requirements_json = job.requirements
+            if job.analysis_json and existing.description == job.description:
+                existing.analysis_json = job.analysis_json
             self.session.commit()
             return self._to_model(existing)
 
@@ -43,6 +48,7 @@ class JobRepository:
             company=job.company,
             location=job.location,
             description=job.description,
+            analysis_json=job.analysis_json,
             requirements_json=job.requirements,
             status=job.status.value,
             dedupe_key=job.dedupe_key,
@@ -79,6 +85,7 @@ class JobRepository:
             company=record.company,
             location=record.location,
             description=record.description,
+            analysis_json=record.analysis_json,
             requirements=record.requirements_json or [],
             status=JobVerificationStatus(record.status),
             dedupe_key=record.dedupe_key,
