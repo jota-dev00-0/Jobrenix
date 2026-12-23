@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from domain.enums import JobVerificationStatus
 from domain.models import Job
 from infra.db.models import JobRecord
+from services.job_deduper import provenance
+from services.job_origin import parse_date
 
 
 class JobRepository:
@@ -14,18 +16,27 @@ class JobRepository:
         self.session = session
 
     def upsert(self, job: Job) -> Job:
-        existing = self.session.scalar(
-            select(JobRecord).where(
-                JobRecord.workspace_id == job.workspace_id,
-                JobRecord.dedupe_key == job.dedupe_key,
+        identity = JobRecord.dedupe_key == job.dedupe_key
+        key = job.raw_metadata.get("content_dedupe_key")
+        if key:
+            identity = identity | (
+                JobRecord.raw_metadata_json["content_dedupe_key"].as_string() == key
             )
+        existing = self.session.scalar(
+            select(JobRecord).where(JobRecord.workspace_id == job.workspace_id, identity)
         )
+        date = job.published_at or parse_date(job.raw_metadata.get("posted_at"))
+        precision = job.date_precision or ("exact" if date else None)
         if existing:
-            sources = list(existing.raw_metadata_json.get("sources", [existing.source]))
-            for source in job.raw_metadata.get("sources", [job.source]):
-                if source not in sources:
-                    sources.append(source)
-            merged = {**existing.raw_metadata_json, **job.raw_metadata, "sources": sources}
+            previous = self._to_model(existing)
+            merged = {**previous.raw_metadata, **job.raw_metadata, **provenance(previous, job)}
+            if date and (not existing.published_at or precision == "exact"):
+                existing.published_at = date
+                existing.date_precision = precision
+            elif existing.published_at:
+                merged["posted_at"] = existing.published_at.isoformat()
+            existing.publisher = existing.publisher or job.publisher
+            existing.apply_url = existing.apply_url or job.apply_url
             existing.raw_metadata_json = merged
             existing.company = existing.company or job.company
             existing.location = existing.location or job.location
@@ -55,7 +66,11 @@ class JobRepository:
             requirements_json=job.requirements,
             status=job.status.value,
             dedupe_key=job.dedupe_key,
-            raw_metadata_json=job.raw_metadata,
+            raw_metadata_json={**job.raw_metadata, **provenance(job)},
+            published_at=date,
+            date_precision=precision,
+            publisher=job.publisher,
+            apply_url=job.apply_url,
         )
         self.session.add(record)
         self.session.commit()
@@ -80,6 +95,10 @@ class JobRepository:
     def _to_model(record: JobRecord) -> Job:
         return Job(
             id=record.id,
+            published_at=record.published_at,
+            date_precision=record.date_precision,
+            publisher=record.publisher,
+            apply_url=record.apply_url,
             workspace_id=record.workspace_id,
             source=record.source,
             source_url=HttpUrl(record.source_url),

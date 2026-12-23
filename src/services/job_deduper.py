@@ -20,11 +20,42 @@ def _best(existing: Job, incoming: Job) -> tuple[Job, Job]:
     return existing, incoming  # stable: keep first-seen on tie
 
 
+def provenance(*jobs: Job) -> dict[str, list[str]]:
+    history: dict[str, list[str]] = {"links": [], "publishers": [], "sources": []}
+    for job in jobs:
+        meta = job.raw_metadata
+        options = [o for o in meta.get("apply_options") or [] if isinstance(o, dict)]
+        values = {
+            "links": [
+                str(job.source_url),
+                job.apply_url,
+                meta.get("share_link"),
+                *(o.get("link") for o in options),
+            ],
+            "publishers": [job.publisher, *(o.get("title") for o in options)],
+            "sources": [job.source],
+        }
+        for key, items in values.items():
+            for item in [*meta.get(key, []), *items]:
+                if isinstance(item, str) and item and item not in history[key]:
+                    history[key].append(item)
+    return history
+
+
 def _merge_sources(primary: Job, secondary: Job, *, source_order: list[str]) -> Job:
-    metadata = {**secondary.raw_metadata, **primary.raw_metadata, "sources": source_order}
+    metadata = {
+        **secondary.raw_metadata,
+        **primary.raw_metadata,
+        **provenance(primary, secondary),
+        "sources": source_order,
+    }
     # Preserve origin URL/dedupe_key of primary; fill missing fields from secondary.
     return primary.model_copy(
         update={
+            "published_at": primary.published_at or secondary.published_at,
+            "date_precision": primary.date_precision
+            if primary.published_at
+            else secondary.date_precision,
             "company": primary.company or secondary.company,
             "location": primary.location or secondary.location,
             "description": primary.description or secondary.description,

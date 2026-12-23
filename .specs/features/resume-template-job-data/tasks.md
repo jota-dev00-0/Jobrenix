@@ -589,11 +589,11 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Re-upsert with empty `posted_at` preserves previously saved `published_at`
-- [ ] Multiple platforms and links accumulate across upserts
-- [ ] `analysis_json` is saved and loaded
-- [ ] Integration test updated in `tests/integration/test_job_repo.py`
-- [ ] Full gate passes with no silent test deletions
+- [x] Re-upsert with empty `posted_at` preserves previously saved `published_at`
+- [x] Multiple platforms and links accumulate across upserts
+- [x] `analysis_json` is saved and loaded
+- [x] Integration test updated in `tests/integration/test_job_repo.py`
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

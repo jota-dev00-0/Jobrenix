@@ -98,3 +98,40 @@ def test_route_analysis_survives_new_session(monkeypatch) -> None:
             stored = JobRepository(db).get(job_id=job.id, workspace_id=job.workspace_id)
             assert stored and stored.requirements == ["SQL"]
     assert len(provider.prompts) == 1
+
+
+@pytest.fixture
+def origin_repo():
+    with get_sessionmaker(os.environ["DATABASE_URL"])() as session:
+        yield JobRepository(session)
+
+
+def test_upsert_preserves_published_at(origin_repo):
+    first = _job("a", "same")
+    first.published_at = first.collected_at
+    first.date_precision = "exact"
+    first.analysis_json = {"analysis": {"role": "Dev"}}
+    origin_repo.upsert(first)
+    saved = origin_repo.upsert(_job("b", "same"))
+    assert saved.published_at == first.published_at and saved.date_precision == "exact"
+    assert saved.analysis_json == first.analysis_json
+
+
+def test_upsert_accumulates_platforms_and_links(origin_repo):
+    first = _job("a", "same")
+    first.publisher = "Board"
+    second = _job("b", "same", "jooble")
+    second.publisher = "Portal"
+    second.apply_url = "https://company.example/apply"
+    origin_repo.upsert(first)
+    saved = origin_repo.upsert(second)
+    assert saved.raw_metadata["publishers"] == ["Board", "Portal"]
+    assert saved.raw_metadata["links"] == [str(first.source_url), second.apply_url]
+
+
+def test_upsert_invalid_date_preserves_valid(origin_repo):
+    job = _job("a", "same")
+    job.raw_metadata["posted_at"] = job.collected_at.isoformat()
+    origin_repo.upsert(job)
+    job.raw_metadata["posted_at"] = "invalid"
+    assert origin_repo.upsert(job).published_at == job.collected_at
