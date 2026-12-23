@@ -272,3 +272,37 @@ def test_serpapi_application_options():
     assert result.raw_metadata["apply_options"] == options
     job = normalize_job(result, workspace_id="ws", job_id="j")
     assert job.publisher == "Board" and job.apply_url == options[1]["link"]
+
+
+def test_radar_detail_on_demand():
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path.endswith("/11"):
+            return httpx.Response(200, json={"description": "Full"})
+        return httpx.Response(
+            200,
+            json={
+                "items": [
+                    {"id": i, "title": "Dev", "url": f"https://jobs.example/{i}"} for i in range(12)
+                ]
+            },
+        )
+
+    source = RadarEmpregosSource(
+        transport=httpx.MockTransport(handler), settings=Settings(radar_fetch_details=False)
+    )
+    items = source.search(JobSearchQuery(role="Dev", limit=12))
+    assert source.detail(items[11].raw_metadata["radar_id"])["description"] == "Full"
+    assert len(calls) == 2
+
+
+def test_radar_not_active_without_evidence():
+    result = RadarEmpregosSource._map_result(
+        {"title": "Dev", "url": "https://jobs.example/1", "published_at": "bad"},
+        detail={},
+        query=JobSearchQuery(role="Dev"),
+    )
+    assert result.raw_metadata.get("status") != "active"
+    assert result.posted_at is None

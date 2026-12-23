@@ -8,6 +8,7 @@ from pydantic import HttpUrl
 
 from core.config import Settings, load_settings
 from infra.sources.base import JobSearchQuery, JobSourceResult
+from services.job_origin import parse_date
 
 
 class RadarEmpregosSource:
@@ -65,6 +66,9 @@ class RadarEmpregosSource:
             results.append(self._map_result(item, detail=detail, query=query))
         return results
 
+    def detail(self, job_id: str | int) -> dict[str, Any]:
+        return self._fetch_detail({"id": job_id}, index=0)
+
     def _fetch_detail(self, item: dict[str, Any], *, index: int) -> dict[str, Any]:
         job_id = item.get("id")
         if job_id is None:
@@ -94,16 +98,20 @@ class RadarEmpregosSource:
         skills = item.get("skills") or detail.get("skills") or []
         if skills and not description:
             description = "Skills: " + ", ".join(str(skill) for skill in skills)
-        posted_at = (
-            item.get("published_at")
-            or item.get("when")
-            or item.get("date_posted")
-            or detail.get("published_at")
+        posted_at = next(
+            (
+                row[key]
+                for row in (detail, item)
+                for key in ("published_at", "date_posted", "when")
+                if parse_date(row.get(key))
+            ),
+            None,
         )
+        status = detail.get("status") or item.get("status")
         metadata = {
             "provider": "radar",
             "radar_id": item.get("id"),
-            "status": "active",
+            "status": status if posted_at or status in ("closed", "expired", "inactive") else None,
             "seniority": item.get("seniority") or detail.get("seniority"),
             "work_model": item.get("work_model") or detail.get("work_model"),
             "skills": skills,

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ from domain.models import Job
 from infra.db.session import get_session
 from infra.repositories.job_repo import JobRepository
 from infra.repositories.tool_execution_repo import ToolExecutionRepository
+from infra.sources.radar import RadarEmpregosSource
 from services.job_analysis_store import get_or_analyze_job
 from services.job_search import discover_jobs
 
@@ -142,5 +144,14 @@ def analyze_job_endpoint(
     job = repo.get(job_id=job_id, workspace_id=workspace_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    radar_id = job.raw_metadata.get("radar_id")
+    if job.source == "radar_empregos" and radar_id is not None:
+        try:
+            detail = RadarEmpregosSource().detail(radar_id)
+        except (httpx.HTTPError, ValueError):
+            detail = {}
+        description = detail.get("description")
+        if isinstance(description, str) and description.strip():
+            job.description = description.strip()
     result = get_or_analyze_job(job, repo=repo)
     return {"analysis": result, **job_reference(db, workspace_id=workspace_id, job_id=job_id)}

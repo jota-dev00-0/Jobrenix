@@ -550,10 +550,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Detail endpoint is called on demand for any Radar job, not only the first 10
-- [ ] No job marked active without activity evidence
-- [ ] Unit test updated/extended in `tests/unit/test_job_adapters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Detail endpoint is called on demand for any Radar job, not only the first 10
+- [x] No job marked active without activity evidence
+- [x] Unit test updated/extended in `tests/unit/test_job_adapters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
