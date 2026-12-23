@@ -86,7 +86,7 @@ def run_resume_workflow(
         paths: list[str] = []
         for fmt in ("md", "pdf", "docx"):
             artifact = export_document(
-                workspace_id=workspace_id, draft=draft, fmt=fmt, base_dir=base_dir
+                workspace_id=workspace_id, draft=draft, profile=profile, fmt=fmt, base_dir=base_dir
             )
             paths.append(artifact.path)
         return {"export_paths": list(dict.fromkeys(paths)), "step": "exported"}

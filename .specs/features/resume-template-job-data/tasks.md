@@ -316,10 +316,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] All three formats generated from the same approved draft version and profile
-- [ ] No `?` replacement in PDF and no internal labels in any format
-- [ ] Unit test updated in `tests/unit/test_document_export.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] All three formats generated from the same approved draft version and profile
+- [x] No `?` replacement in PDF and no internal labels in any format
+- [x] Unit test updated in `tests/unit/test_document_export.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

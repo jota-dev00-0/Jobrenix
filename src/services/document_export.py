@@ -4,10 +4,10 @@ import hashlib
 from pathlib import Path
 from uuid import uuid4
 
-from docx import Document
-from fpdf import FPDF
-
-from domain.models import ExportedDocument, ResumeDraft
+from domain.models import CandidateProfile, ExportedDocument, ResumeDraft
+from services.exporters.docx_exporter import export_docx
+from services.exporters.md_exporter import export_md
+from services.exporters.pdf_exporter import export_pdf
 
 
 def _safe_stem(name: str) -> str:
@@ -21,6 +21,7 @@ def export_document(
     *,
     workspace_id: str,
     draft: ResumeDraft,
+    profile: CandidateProfile | None = None,
     fmt: str,
     base_dir: str | Path = "data/workspaces",
 ) -> ExportedDocument:
@@ -36,14 +37,8 @@ def export_document(
     stem = _safe_stem(f"resume-{draft.content.target_role or draft.job_id}")
     path = out_dir / f"{stem}.{fmt_norm}"
 
-    if fmt_norm == "md":
-        content = _render_markdown(draft)
-        path.write_text(content, encoding="utf-8")
-    elif fmt_norm == "pdf":
-        content = _render_markdown(draft)
-        _write_pdf(path, content)
-    else:
-        _write_docx(path, draft)
+    exporters = {"md": export_md, "docx": export_docx, "pdf": export_pdf}
+    exporters[fmt_norm](draft, path, profile)
 
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     return ExportedDocument(
@@ -61,64 +56,3 @@ def _now():
     from datetime import UTC, datetime
 
     return datetime.now(UTC)
-
-
-def _render_markdown(draft: ResumeDraft) -> str:
-    c = draft.content
-    lines = [f"# {c.target_role or 'Resume'}", "", c.summary or "", "", "## Skills"]
-    lines.append(", ".join(c.skills) or "(none)")
-    lines.extend(["", "## Experiences"])
-    for exp in c.experiences:
-        lines.append(f"- **{exp.role}** — {exp.company}")
-        if exp.description:
-            lines.append(f"  - {exp.description}")
-        for b in exp.achievements:
-            lines.append(f"  - {b}")
-    if c.projects:
-        lines.extend(["", "## Projects"])
-        for p in c.projects:
-            lines.append(f"- **{p.name}**")
-            if p.description:
-                lines.append(f"  - {p.description}")
-            if p.technologies:
-                lines.append(f"  - Tech: {', '.join(p.technologies)}")
-    if draft.gaps:
-        lines.extend(["", "## Gaps (no evidence)", *[f"- {g}" for g in draft.gaps]])
-    if c.keywords:
-        lines.extend(["", "## Keywords", ", ".join(c.keywords)])
-    return "\n".join(lines).strip() + "\n"
-
-
-def _write_pdf(path: Path, text: str) -> None:
-    pdf = FPDF()
-    pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.add_page()
-    pdf.set_font("Helvetica", size=11)
-    epw = pdf.w - pdf.l_margin - pdf.r_margin
-    for line in text.splitlines() or [""]:
-        safe = line.encode("latin-1", "replace").decode("latin-1")
-        # avoid empty-string width edge cases in fpdf2
-        pdf.multi_cell(epw, 6, safe if safe else " ")
-    pdf.output(str(path))
-
-
-def _write_docx(path: Path, draft: ResumeDraft) -> None:
-    c = draft.content
-    doc = Document()
-    doc.add_heading(c.target_role or "Resume", 0)
-    if c.summary:
-        doc.add_paragraph(c.summary)
-    doc.add_heading("Skills", level=1)
-    doc.add_paragraph(", ".join(c.skills) or "(none)")
-    doc.add_heading("Experiences", level=1)
-    for exp in c.experiences:
-        doc.add_paragraph(f"{exp.role} - {exp.company}", style="List Bullet")
-        if exp.description:
-            doc.add_paragraph(exp.description, style="List Bullet 2")
-        for b in exp.achievements:
-            doc.add_paragraph(b, style="List Bullet 2")
-    if draft.gaps:
-        doc.add_heading("Gaps (no evidence)", level=1)
-        for g in draft.gaps:
-            doc.add_paragraph(g, style="List Bullet")
-    doc.save(str(path))

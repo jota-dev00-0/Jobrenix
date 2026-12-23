@@ -19,7 +19,7 @@ def render_pdf(vm: ResumeViewModel, path: Path) -> Path:
     if fallback.exists():
         pdf.add_font("DejaVu", fname=fallback)
         pdf.set_fallback_fonts(["DejaVu"])
-    pdf.set_page_background((251, 248, 243))
+    pdf.set_page_background((251, 248, 243))  # type: ignore[arg-type]
     pdf.add_page()
     pdf.set_line_width(0.25)
     blocks = sections(vm)
@@ -101,7 +101,8 @@ def render_pdf(vm: ResumeViewModel, path: Path) -> Path:
         baseline = MARGIN + y - offset
         if size:
             pdf.set_font("Libre", size=size)
-            pdf.text(MARGIN + x, baseline - size * 0.09, text)
+            pdf.set_xy(MARGIN + x, baseline - size * 0.46)
+            pdf.cell(w=0, h=size * 0.46, text=text)
         else:
             pdf.line(MARGIN, baseline, MARGIN + width, baseline)
     pdf.output(str(path))

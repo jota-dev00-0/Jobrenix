@@ -120,8 +120,8 @@ def _collect_evidence(
         for ev in build_profile_evidence(profile):
             profile_repo.save_evidence(ev)
         existing = profile_repo.list_evidence(
-        workspace_id=profile.workspace_id, profile_version=profile.version
-    )
+            workspace_id=profile.workspace_id, profile_version=profile.version
+        )
 
     provider = build_embedding_provider()
     for ev in existing:
@@ -332,7 +332,9 @@ def approve_and_export_draft(db, *, workspace_id: str, draft_id: str) -> dict[st
     )
     repo.save(approved, validation_issues=[])
     base_dir = _workspace_for_exports(workspace_id)
-    artifacts = export_approved_draft(workspace_id=workspace_id, draft=approved, base_dir=base_dir)
+    artifacts = export_approved_draft(
+        workspace_id=workspace_id, draft=approved, profile=profile, base_dir=base_dir
+    )
     repo.save_exports(artifacts)
     application = repo.save_application(
         workspace_id=workspace_id, job_id=approved.job_id, draft_id=approved.id, status="applied"

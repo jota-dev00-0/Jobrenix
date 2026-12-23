@@ -8,7 +8,7 @@ from docx import Document
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader
 
-from domain.models import ExportedDocument, ResumeDraft
+from domain.models import CandidateProfile, ExportedDocument, ResumeDraft
 from services.document_export import export_document
 
 
@@ -16,6 +16,7 @@ def export_approved_draft(
     *,
     workspace_id: str,
     draft: ResumeDraft,
+    profile: CandidateProfile | None = None,
     base_dir: str | Path = "data/workspaces",
 ) -> list[ExportedDocument]:
     if not draft.approved:
@@ -23,7 +24,9 @@ def export_approved_draft(
     artifacts: list[ExportedDocument] = []
     for fmt in ("md", "pdf", "docx"):
         artifacts.append(
-            export_document(workspace_id=workspace_id, draft=draft, fmt=fmt, base_dir=base_dir)
+            export_document(
+                workspace_id=workspace_id, draft=draft, profile=profile, fmt=fmt, base_dir=base_dir
+            )
         )
     return artifacts
 

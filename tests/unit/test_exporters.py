@@ -32,6 +32,7 @@ def test_export_approved_draft_creates_three_formats_same_version(tmp_path: Path
     assert all(Path(a.path).exists() for a in artifacts)
     names = {Path(a.path).stem for a in artifacts}
     assert len(names) == 1  # same base name/versioned content target
+    assert all("Built APIs." in read_artifact(a) and "Acme" in read_artifact(a) for a in artifacts)
 
 
 def test_export_requires_approval(tmp_path: Path) -> None:
@@ -111,7 +112,7 @@ def sample(count=3):
     c = draft.content
     c.full_name = "Pessoa Exemplo"
     c.target_role = "Backend Júnior"
-    c.summary = "Desenvolvimento de APIs em Python – integração com sistemas em Łódź e Ω."
+    c.summary = "Desenvolvimento de APIs em Python – integração com sistemas em Łódź e Ω Ж."
     c.phone, c.email, c.linkedin, c.github = (
         "00000",
         "dev@example.org",
@@ -239,7 +240,9 @@ def make_pdf(path, count=3, experience=True):
 
 def test_pdf_unicode_no_question_marks(tmp_path):
     _, body = make_pdf(tmp_path / "a.pdf")
-    assert "Łódź" in body and "Ω" in body and "Dev – Acme" in body and "?" not in body
+    assert (
+        "Łódź" in body and "Ж" in body and "Ω" in body and "Dev – Acme" in body and "?" not in body
+    )
 
 
 def test_pdf_matches_anexo2_layout(tmp_path):
@@ -312,3 +315,31 @@ def test_docx_exporter_uses_template(tmp_path):
     assert doc.paragraphs[0].text == "Pessoa Exemplo"
     assert doc.paragraphs[0].runs[0].underline
     assert "Gaps" not in "".join(p.text for p in doc.paragraphs)
+
+
+def read_artifact(artifact):
+    from docx import Document
+    from pypdf import PdfReader
+
+    path = Path(artifact.path)
+    if artifact.format == "pdf":
+        return "\n".join(p.extract_text() for p in PdfReader(path).pages)
+    if artifact.format == "docx":
+        return "\n".join(p.text for p in Document(path).paragraphs)
+    return path.read_text()
+
+
+def test_all_formats_include_projects_education_courses_languages(tmp_path):
+    for artifact in export_approved_draft(workspace_id="ws1", draft=sample(), base_dir=tmp_path):
+        text = read_artifact(artifact)
+        for word in ("Projeto2", "Instituto Virtual", "Cloud Básico", "Português", "Comunicação"):
+            assert word in text
+
+
+def test_no_gaps_or_keywords_in_exports(tmp_path):
+    draft = sample()
+    draft.content.keywords = ["SECRET"]
+    for artifact in export_approved_draft(workspace_id="ws1", draft=draft, base_dir=tmp_path):
+        text = read_artifact(artifact)
+        for word in ("Gaps", "Keywords", "SECRET", "Kubernetes", "evidence_ref", "?"):
+            assert word not in text
