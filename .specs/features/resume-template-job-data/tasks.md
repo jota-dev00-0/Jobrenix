@@ -650,8 +650,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Six Independent Tests and six edge cases asserted against real generated MD/DOCX/PDF and persisted jobs
-- [ ] Build gate passes (`pytest`, `mypy`, `ruff`) with no silent test deletions
+- [x] Six Independent Tests and six edge cases asserted against real generated MD/DOCX/PDF and persisted jobs
+- [x] Build gate passes (`pytest`, `mypy`, `ruff`) with no silent test deletions
 - [ ] Visual fidelity confirmed by the user against `captures/anexo-1-curriculo-canva.png` and `captures/anexo-2-modelo-word.png`
 
 **Tests**: integration
@@ -791,7 +791,7 @@ Proof: run unit | tests/unit/test_exporters.py::test_all_exporters_share_view_mo
 Proof: run integration | tests/integration/test_resume_template_job_data.py::test_no_proprietary_fonts_or_personal_resumes_committed PASSED
 
 **C43** - Edge case: no AI provider and no recognized headings yields "análise indisponível" and "não informado" (Edge 1)
-Proof: run unit | tests/unit/test_job_analyzer.py::test_edge_unavailable_no_headings PASSED
+Proof: run unit | tests/unit/test_job_analyzer.py::test_analysis_unavailable_no_fabrication PASSED
 
 **C44** - Edge case: 0 projects omits the "Projetos" section without an empty marker (Edge 2)
 Proof: run unit | tests/unit/test_exporters.py::test_edge_zero_projects_omits_section PASSED

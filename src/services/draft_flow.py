@@ -67,7 +67,7 @@ def _llm_for_generation(*, job: Job, profile: CandidateProfile) -> LLMProvider:
             "target_role": job.title,
             "summary": summary,
             "experiences": experiences,
-            "projects": [p.model_dump(mode="json") for p in profile.projects[:2]],
+            "projects": [p.model_dump(mode="json") for p in profile.projects],
             "skills": skills or job.requirements[:3],
             "education": [e.model_dump(mode="json") for e in profile.education[:2]],
             "certifications": profile.certifications[:5],
