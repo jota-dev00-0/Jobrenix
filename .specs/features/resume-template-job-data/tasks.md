@@ -453,9 +453,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] `job_highlights` blocks are separated and newlines preserved
-- [ ] Unit test updated/extended in `tests/unit/test_job_adapters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] `job_highlights` blocks are separated and newlines preserved
+- [x] Unit test updated/extended in `tests/unit/test_job_adapters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

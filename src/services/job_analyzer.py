@@ -34,6 +34,9 @@ def _sanitize_untrusted_text(text: str) -> str:
 
 
 _FIELDS = {
+    "qualifications": "required_skills",
+    "qualificações": "required_skills",
+    "responsibilities": "responsibilities",
     "responsabilidades": "responsibilities",
     "responsabilidades e atribuições": "responsibilities",
     "requisitos": "required_skills",

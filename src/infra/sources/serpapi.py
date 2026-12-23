@@ -16,25 +16,27 @@ def _clean_text(value: Any) -> str | None:
     return cleaned or None
 
 
-def _build_description(item: dict[str, Any]) -> str | None:
-    parts: list[str] = []
-    description = _clean_text(item.get("description"))
-    if description:
-        parts.append(description)
+def _highlights(item: dict[str, Any]) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    blocks = item.get("job_highlights")
+    if isinstance(blocks, list):
+        for block in blocks:
+            if not isinstance(block, dict) or not isinstance(block.get("items"), list):
+                continue
+            title = _clean_text(block.get("title")) or "Highlights"
+            values = [v.strip() for v in block["items"] if isinstance(v, str) and v.strip()]
+            if values:
+                groups.setdefault(title, []).extend(values)
+    return groups
 
-    highlights = item.get("job_highlights") or []
-    if isinstance(highlights, list):
-        for block in highlights:
-            if not isinstance(block, dict):
-                continue
-            title = _clean_text(block.get("title"))
-            items = block.get("items") or []
-            if not isinstance(items, list):
-                continue
-            cleaned_items = [t for t in (_clean_text(i) for i in items) if t]
-            if cleaned_items:
-                prefix = f"{title}: " if title else ""
-                parts.append(prefix + " | ".join(cleaned_items))
+
+def _build_description(item: dict[str, Any], groups: dict[str, list[str]]) -> str | None:
+    parts: list[str] = []
+    description = item.get("description")
+    if isinstance(description, str) and description.strip():
+        parts.append(description.strip())
+    for title, values in groups.items():
+        parts.append(f"{title}:\n" + "\n".join(values))
 
     detected = item.get("detected_extensions") or {}
     if isinstance(detected, dict):
@@ -119,7 +121,8 @@ class SerpApiJobsSource:
             link = _pick_apply_link(item)
             if not title or not link:
                 continue
-            description = _build_description(item)
+            groups = _highlights(item)
+            description = _build_description(item, groups)
             detected = (
                 item.get("detected_extensions")
                 if isinstance(item.get("detected_extensions"), dict)
@@ -137,6 +140,7 @@ class SerpApiJobsSource:
                     posted_at=_clean_text(str(posted_at)) if posted_at else None,
                     raw_metadata={
                         "provider": "serpapi",
+                        "job_highlights": {k.lower(): v for k, v in groups.items()},
                         "via": item.get("via"),
                         "job_id": item.get("job_id"),
                         "share_link": item.get("share_link"),

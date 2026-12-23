@@ -138,7 +138,7 @@ def test_serpapi_search_maps_descriptive_results() -> None:
     assert out[0].company == "Acme"
     assert str(out[0].source_url) == "https://linkedin.com/jobs/view/1"
     assert "Work on backend systems." in (out[0].description or "")
-    assert "Qualifications: Python | FastAPI" in (out[0].description or "")
+    assert "Qualifications:\nPython\nFastAPI" in (out[0].description or "")
     assert "Build APIs" in (out[0].description or "")
     assert out[0].posted_at == "2 days ago"
 
@@ -215,3 +215,30 @@ def test_adapter_handles_invalid_payload_shape() -> None:
     source = TavilySource(api_key="secret", transport=httpx.MockTransport(handler))
     out = source.search(JobSearchQuery(role="Python"))
     assert out == []
+
+
+def test_serpapi_job_highlights_structured() -> None:
+    from services.job_normalizer import normalize_job
+
+    blocks = {
+        "Responsibilities": ["Criar APIs\nTestar"],
+        "Qualifications": ["SQL", "Python"],
+        "Benefits": ["VR"],
+    }
+    item = {
+        "title": "Dev",
+        "link": "https://example.org/job",
+        "description": "A\nB",
+        "job_highlights": [{"title": k, "items": v} for k, v in blocks.items()],
+    }
+    source = SerpApiJobsSource(
+        api_key="test",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"jobs_results": [item]})),
+    )
+    result = source.search(JobSearchQuery(role="Dev"))[0]
+    assert result.raw_metadata["job_highlights"] == {k.lower(): v for k, v in blocks.items()}
+    expected = "A\nB\nResponsibilities:\nCriar APIs\nTestar"
+    expected += "\nQualifications:\nSQL\nPython\nBenefits:\nVR"
+    assert result.description == expected
+    job = normalize_job(result, workspace_id="ws", job_id="j")
+    assert job.requirements == ["SQL", "Python"]
