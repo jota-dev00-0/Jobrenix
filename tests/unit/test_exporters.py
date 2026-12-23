@@ -187,6 +187,7 @@ def pages(path):
             str(path),
         ],
         check=True,
+        capture_output=True,
         timeout=40,
     )
     return PdfReader(path.with_suffix(".pdf")).pages
