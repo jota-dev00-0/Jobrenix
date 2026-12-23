@@ -158,3 +158,6 @@ def test_origin_phrase_precision():
         "atualizada em 02/01/2026 · encontrada via Jooble"
     )
     assert "data não informada" in origin_phrase({"source": "radar_empregos"})
+    partial = {"source": "jooble", "raw_metadata": {"partial_description": True}}
+    assert "descrição parcial" in origin_phrase(partial)
+    assert "descrição parcial" not in origin_phrase({"source": "serpapi"})

@@ -41,7 +41,9 @@ def origin_phrase(data: dict) -> str:
         when = f" há cerca de {days} dia" + ("" if days == 1 else "s")
     else:
         when = f" em {date:%d/%m/%Y}"
-    return f"{company} · {platform}{when} · encontrada via {label}"
+    partial = (data.get("raw_metadata") or {}).get("partial_description")
+    note = " · descrição parcial" if partial else ""
+    return f"{company} · {platform}{when} · encontrada via {label}{note}"
 
 
 def _card(data: dict) -> dict:
