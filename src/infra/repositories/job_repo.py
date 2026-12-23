@@ -35,6 +35,9 @@ class JobRepository:
                 existing.requirements_json = job.requirements
             if job.analysis_json and existing.description == job.description:
                 existing.analysis_json = job.analysis_json
+                existing.requirements_json = job.requirements
+            elif not existing.analysis_json and job.requirements:
+                existing.requirements_json = job.requirements
             self.session.commit()
             return self._to_model(existing)
 

@@ -99,3 +99,22 @@ def test_dedupe_by_content_keeps_richer_serpapi_description() -> None:
     assert out[0].source == "serpapi"
     assert "Full description with responsibilities" in (out[0].description or "")
     assert set(out[0].raw_metadata["sources"]) == {"jooble", "serpapi"}
+
+
+def test_normalize_populates_requirements() -> None:
+    from unittest.mock import Mock
+
+    from infra.repositories.job_repo import JobRepository
+
+    result = JobSourceResult(
+        source="test",
+        source_url="https://example.org/job",
+        title="Dev",
+        description="Requisitos:\n- SQL\n- Python\nDiferenciais: Go",
+    )
+    job = normalize_job(result, workspace_id="ws", job_id="j")
+    db = Mock()
+    db.scalar.return_value = None
+    saved = JobRepository(db).upsert(job)
+    assert saved.model_dump(mode="json")["requirements"] == ["SQL", "Python"]
+    assert db.add.call_args.args[0].requirements_json == saved.requirements

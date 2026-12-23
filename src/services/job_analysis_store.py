@@ -23,6 +23,7 @@ def get_or_analyze_job(
     result.role = job.title
     result.company = job.company or result.company
     result.location = job.location or result.location
+    job.requirements = result.required_skills.copy()
     job.analysis_json = {"description_hash": digest, "analysis": result.model_dump()}
     if repo:
         repo.upsert(job)

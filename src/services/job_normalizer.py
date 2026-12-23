@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from domain.enums import JobVerificationStatus
 from domain.models import Job
 from infra.sources.base import JobSourceResult
+from services.job_analyzer import extract_from_headings
 
 
 def _norm_text(value: str | None) -> str:
@@ -53,6 +54,10 @@ def build_content_dedupe_key(
     return None
 
 
+def extract_requirements(description: str | None) -> list[str]:
+    return extract_from_headings(description or "").required_skills
+
+
 def normalize_job(
     result: JobSourceResult,
     *,
@@ -78,6 +83,7 @@ def normalize_job(
         company=result.company.strip() if result.company else None,
         location=result.location.strip() if result.location else None,
         description=description,
+        requirements=extract_requirements(description),
         status=JobVerificationStatus.UNVERIFIED,
         dedupe_key=build_dedupe_key(
             title=result.title,

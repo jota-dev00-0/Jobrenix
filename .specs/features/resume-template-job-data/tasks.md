@@ -434,9 +434,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] `Job.requirements` is non-empty for structured descriptions and persisted through normalization
-- [ ] Unit test added in `tests/unit/test_job_normalizer_deduper.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] `Job.requirements` is non-empty for structured descriptions and persisted through normalization
+- [x] Unit test added in `tests/unit/test_job_normalizer_deduper.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

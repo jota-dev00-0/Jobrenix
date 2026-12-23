@@ -87,7 +87,7 @@ def analyze_job(*, text: str, llm: LLMProvider | None = None) -> JobAnalysis:
     except Exception:
         return fallback
     result = JobAnalysis.model_validate(payload)
-    evidence = {}
+    evidence: dict[str, list[str]] = {}
     for field in set(_FIELDS.values()):
         excerpts = result.evidence.get(field, [])
         items = []

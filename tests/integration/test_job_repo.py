@@ -86,7 +86,7 @@ def test_route_analysis_survives_new_session(monkeypatch) -> None:
     init_db(url)
     factory = get_sessionmaker(url)
     job = _job(str(uuid4()), str(uuid4()))
-    job.description = "Responsabilidades: Criar APIs"
+    job.description = "Responsabilidades: Criar APIs\nRequisitos: SQL"
     provider = MockLLMProvider({"role": []})
     monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
     with factory() as db:
@@ -94,5 +94,7 @@ def test_route_analysis_survives_new_session(monkeypatch) -> None:
     for _ in range(2):
         with factory() as db:
             response = analyze_job_endpoint(job.id, job.workspace_id, db)
-            assert response["analysis"].evidence == {"responsibilities": ["Criar APIs"]}
+            assert response["analysis"].evidence["responsibilities"] == ["Criar APIs"]
+            stored = JobRepository(db).get(job_id=job.id, workspace_id=job.workspace_id)
+            assert stored and stored.requirements == ["SQL"]
     assert len(provider.prompts) == 1
