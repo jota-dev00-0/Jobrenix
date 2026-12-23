@@ -214,10 +214,13 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Model derives contact and GitHub from confirmed `CandidateProfile` and merges approved `ResumeContent`
-- [ ] `gaps` and `keywords` are absent from the view model
-- [ ] Unit tests covering full and minimal profiles added in `tests/unit/test_exporters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Model derives contact and GitHub from confirmed `CandidateProfile` and merges approved `ResumeContent`
+- [x] `gaps` and `keywords` are absent from the view model
+- [x] Unit tests covering full and minimal profiles added in `tests/unit/test_exporters.py`
+  - Full profile: `tests/unit/test_exporters.py::test_resume_view_model_approved_content`
+  - Minimal profile: `tests/unit/test_exporters.py::test_minimal_resume_view_model`
+  - Version and levels: `tests/unit/test_exporters.py::test_view_model_limits_levels_and_contact_to_draft_version`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
