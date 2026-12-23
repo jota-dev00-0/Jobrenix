@@ -56,7 +56,45 @@ def test_resume_contact_roundtrip() -> None:
 
     assert Contact().github is None
     assert ResumeContent().soft_skills == []
-    contact = Contact(github="https://github.com/example", full_name="Example",
-                      phone="000", email="test@example.invalid", linkedin="example")
+    contact = Contact(
+        github="https://github.com/example",
+        full_name="Example",
+        phone="000",
+        email="test@example.invalid",
+        linkedin="example",
+    )
     content = ResumeContent(**contact.model_dump(exclude={"location"}), soft_skills=["Listening"])
     assert ResumeContent.model_validate_json(content.model_dump_json()) == content
+
+
+def test_job_origin_and_analysis() -> None:
+    from services.job_analyzer import JobAnalysis
+
+    now = datetime.now(UTC)
+    job = Job.model_validate(
+        dict(
+            id="j",
+            workspace_id="w",
+            source="feed",
+            source_url="https://example.invalid",
+            collected_at=now,
+            title="Dev",
+            company="Employer",
+            dedupe_key="key",
+        )
+    )
+    assert job.published_at is job.apply_url is job.publisher is job.date_precision is None
+    enriched = Job(
+        **{
+            **job.model_dump(),
+            "publisher": "board",
+            "published_at": now,
+            "date_precision": "exact",
+            "apply_url": "https://example.invalid/apply",
+        }
+    )
+    assert (enriched.company, enriched.publisher, enriched.source) == ("Employer", "board", "feed")
+    assert enriched.published_at == now
+    analysis = JobAnalysis(role="Dev")
+    assert analysis.available and analysis.evidence == {}
+    assert JobAnalysis(role="Dev", evidence={"Dev": ["Dev"]}).evidence["Dev"] == ["Dev"]

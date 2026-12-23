@@ -136,10 +136,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] `Job` distinguishes `company`, `publisher`, `source`, `published_at`, `date_precision`, `apply_url`
-- [ ] `JobAnalysis` carries `available: bool = True` and `evidence: dict[str, list[str]]`
-- [ ] Unit tests for defaults and model construction added in `tests/unit/test_domain_schemas.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] `Job` distinguishes `company`, `publisher`, `source`, `published_at`, `date_precision`, `apply_url`
+- [x] `JobAnalysis` carries `available: bool = True` and `evidence: dict[str, list[str]]`
+- [x] Unit tests for defaults and model construction added in `tests/unit/test_domain_schemas.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

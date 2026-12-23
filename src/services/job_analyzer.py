@@ -15,6 +15,8 @@ class JobAnalysis(BaseModel):
     responsibilities: list[str] = Field(default_factory=list)
     required_skills: list[str] = Field(default_factory=list)
     nice_to_have: list[str] = Field(default_factory=list)
+    available: bool = True
+    evidence: dict[str, list[str]] = Field(default_factory=dict)
 
 
 def _sanitize_untrusted_text(text: str) -> str:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, computed_field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from .enums import ApplicationStatus, EvidenceSourceType, JobVerificationStatus, ValidationStatus
 
@@ -95,11 +95,11 @@ class Job(BaseModel):
     dedupe_key: str
     raw_metadata: dict[str, Any] = Field(default_factory=dict)
 
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def published_at(self) -> str | None:
-        value = self.raw_metadata.get("posted_at")
-        return value if isinstance(value, str) and value else None
+    publisher: str | None = None
+    published_at: datetime | None = None
+    date_precision: Literal["exact", "approximate", "updated"] | None = None
+    apply_url: str | None = None
+    analysis_json: dict[str, Any] | None = None
 
 
 class MatchAssessment(BaseModel):
