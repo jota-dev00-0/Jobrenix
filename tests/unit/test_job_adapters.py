@@ -242,3 +242,14 @@ def test_serpapi_job_highlights_structured() -> None:
     assert result.description == expected
     job = normalize_job(result, workspace_id="ws", job_id="j")
     assert job.requirements == ["SQL", "Python"]
+
+
+def test_jooble_partial_description() -> None:
+    listing = {"link": "https://example.org/job", "title": "Dev", "snippet": "Trecho"}
+    source = JoobleSource(
+        api_key="test",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"jobs": [listing]})),
+    )
+    result = source.search(JobSearchQuery(role="Dev"))[0]
+    assert result.raw_metadata["partial_description"] is True
+    assert result.raw_metadata["apply_url"] == listing["link"] == str(result.source_url)

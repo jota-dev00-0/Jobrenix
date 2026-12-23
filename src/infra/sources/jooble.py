@@ -74,6 +74,8 @@ class JoobleSource:
                     posted_at=item.get("updated"),
                     raw_metadata={
                         "provider": "jooble",
+                        "partial_description": True,
+                        "apply_url": str(link),
                         "jooble_id": item.get("id"),
                         "type": item.get("type"),
                         "salary": item.get("salary"),

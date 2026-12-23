@@ -472,9 +472,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Jooble results include `partial_description: True` and `apply_url`/listing link
-- [ ] Unit test updated/extended in `tests/unit/test_job_adapters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Jooble results include `partial_description: True` and `apply_url`/listing link
+- [x] Unit test updated/extended in `tests/unit/test_job_adapters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
