@@ -257,10 +257,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] No `?` substitution for Unicode characters or en dash; font embedded via `add_font`
-- [ ] Profiles with/without experience and with 0, 3, 6 projects produce ≤2 A4 pages without truncation
-- [ ] Unit tests added in `tests/unit/test_exporters.py` asserting extracted PDF text and glyph coverage
-- [ ] Quick gate passes with no silent test deletions
+- [x] No `?` substitution for Unicode characters or en dash; font embedded via `add_font`
+- [x] Profiles with/without experience and with 0, 3, 6 projects produce ≤2 A4 pages without truncation
+- [x] Unit tests added in `tests/unit/test_exporters.py` asserting extracted PDF text and glyph coverage
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

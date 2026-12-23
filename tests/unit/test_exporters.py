@@ -221,3 +221,61 @@ def test_docx_project_counts_0_3_6(tmp_path):
         assert ("Projetos" in body) == bool(count)
         assert all(f"Projeto{i}" in body for i in range(count))
         assert "Organização" in body
+
+
+def make_pdf(path, count=3, experience=True):
+    from pypdf import PdfReader
+
+    from services.exporters.templates.model import build_resume_view_model
+    from services.exporters.templates.pdf_template import render_pdf
+
+    draft = sample(count)
+    if not experience:
+        draft.content.experiences = []
+    render_pdf(build_resume_view_model(draft), path)
+    result = PdfReader(path).pages
+    return result, "".join(p.extract_text() for p in result)
+
+
+def test_pdf_unicode_no_question_marks(tmp_path):
+    _, body = make_pdf(tmp_path / "a.pdf")
+    assert "Łódź" in body and "Ω" in body and "Dev – Acme" in body and "?" not in body
+
+
+def test_pdf_matches_anexo2_layout(tmp_path):
+    result, body = make_pdf(tmp_path / "a.pdf")
+    for title in (
+        "CONTATO",
+        "PERFIL",
+        "FORMAÇÃO",
+        "COMPETÊNCIAS",
+        "IDIOMAS",
+        "EXPERIÊNCIA",
+        "PROJETOS",
+    ):
+        assert title in body
+    data = result[0].get_contents().get_data()
+    assert data.count(b" l S") >= 3 and b" re f" in data and "HOBBIES" not in body
+
+
+def test_pdf_projects_instead_of_experience(tmp_path):
+    _, body = make_pdf(tmp_path / "a.pdf", 3, False)
+    assert "PROJETOS" in body and "EXPERIÊNCIA" not in body
+
+
+def test_pdf_font_a4_two_pages_max(tmp_path):
+    result, _ = make_pdf(tmp_path / "a.pdf")
+    assert len(result) == 1
+    assert [round(float(v)) for v in result[0].mediabox[2:]] == [595, 842]
+    fonts = result[0]["/Resources"]["/Font"]
+    assert any("LibreFranklin" in str(f.get_object()["/BaseFont"]) for f in fonts.values())
+
+
+def test_pdf_project_counts_0_3_6(tmp_path):
+    for experience in (True, False):
+        for count in (0, 3, 6):
+            result, body = make_pdf(tmp_path / "a.pdf", count, experience)
+            assert len(result) <= 2 and ("EXPERIÊNCIA" in body) == experience
+            assert body.count("Projeto") == count
+            for i in range(count):
+                assert f"Projeto{i}" in body and f"github.com/example/api{i}" in body

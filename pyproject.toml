@@ -68,3 +68,6 @@ packages = ["core", "domain", "infra", "services", "workflow", "api"]
 strict = false
 warn_unused_ignores = true
 ignore_missing_imports = true
+
+[tool.setuptools.package-data]
+"services.exporters.templates" = ["*.ttf", "OFL.txt"]
