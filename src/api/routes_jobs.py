@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -17,6 +19,8 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 def _published_at(job: Job) -> str | None:
     value = getattr(job, "published_at", None)
+    if isinstance(value, datetime):
+        return value.isoformat()
     if isinstance(value, str) and value:
         return value
     raw = getattr(job, "raw_metadata", None)
@@ -24,7 +28,10 @@ def _published_at(job: Job) -> str | None:
         dumped = job.model_dump(mode="json")
         raw = dumped.get("raw_metadata") if isinstance(dumped, dict) else None
     posted = (raw or {}).get("posted_at")
-    return posted if isinstance(posted, str) and posted else None
+    try:
+        return datetime.fromisoformat(posted).isoformat() if isinstance(posted, str) else None
+    except ValueError:
+        return None
 
 
 def _job_url(job: Job) -> str | None:

@@ -156,9 +156,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Running `init_db` twice on a database with pre-existing rows adds all columns and preserves rows
-- [ ] Integration test added in `tests/integration/test_db_health.py` verifying idempotence and preservation
-- [ ] Full gate passes with no silent test deletions
+- [x] Running `init_db` twice on a database with pre-existing rows adds all columns and preserves rows
+- [x] Integration test added in `tests/integration/test_db_health.py` verifying idempotence and preservation
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

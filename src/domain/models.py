@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_serializer
 
 from .enums import ApplicationStatus, EvidenceSourceType, JobVerificationStatus, ValidationStatus
 
@@ -100,6 +100,18 @@ class Job(BaseModel):
     date_precision: Literal["exact", "approximate", "updated"] | None = None
     apply_url: str | None = None
     analysis_json: dict[str, Any] | None = None
+
+    def model_post_init(self, __context: Any) -> None:
+        legacy = self.raw_metadata.get("posted_at")
+        if "published_at" not in self.model_fields_set and isinstance(legacy, str):
+            try:
+                self.published_at = datetime.fromisoformat(legacy)
+            except ValueError:
+                pass
+
+    @field_serializer("published_at", when_used="json")
+    def serialize_publication(self, value: datetime | None) -> str | None:
+        return value.isoformat() if value else None
 
 
 class MatchAssessment(BaseModel):
