@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -72,7 +73,7 @@ def extract_text(path: Path) -> str:
         raise ResumeImportError(f"Could not parse resume file: {exc}") from exc
     if not text:
         raise ResumeImportError("No extractable text found in file")
-    return text
+    return unicodedata.normalize("NFKC", text)
 
 
 def import_resume(

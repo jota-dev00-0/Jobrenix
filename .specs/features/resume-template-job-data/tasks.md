@@ -175,9 +175,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Ligatures `ﬁ`, `ﬀ`, `ﬂ`, `ﬃ` become plain sequences in extracted text
-- [ ] Unit test with a ligature-bearing sample added in `tests/unit/test_profile_import.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] Ligatures `ﬁ`, `ﬀ`, `ﬂ`, `ﬃ` become plain sequences in extracted text
+- [x] Unit test with a ligature-bearing sample added in `tests/unit/test_profile_import.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick

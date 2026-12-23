@@ -88,3 +88,11 @@ def test_reject_outside_workspace(tmp_path: Path) -> None:
     _make_docx(outside, "Jane Doe")
     with pytest.raises(ValueError):
         import_resume(ws, outside)
+
+
+def test_normalizes_ligatures(tmp_path: Path) -> None:
+    from services.profile_import import extract_text
+
+    path = tmp_path / "sample.docx"
+    _make_docx(path, "ﬁ ﬀ ﬂ ﬃ")
+    assert extract_text(path) == "fi ff fl ffi"
