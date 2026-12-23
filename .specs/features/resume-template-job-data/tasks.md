@@ -415,9 +415,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Response includes `available`, `evidence` and never a fabricated responsibility
-- [ ] Unit tests updated in `tests/unit/test_jobs_api.py`
-- [ ] Full gate passes with no silent test deletions
+- [x] Response includes `available`, `evidence` and never a fabricated responsibility
+- [x] Unit tests updated in `tests/unit/test_jobs_api.py`
+- [x] Full gate passes with no silent test deletions
 
 **Tests**: integration
 **Gate**: full

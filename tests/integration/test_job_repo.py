@@ -70,3 +70,29 @@ def test_job_repo_filters_by_status() -> None:
         active = repo.list_jobs(workspace_id=ws, status="active")
         assert len(active) == 1
         assert all(j.status == JobVerificationStatus.ACTIVE for j in active)
+
+
+@pytest.mark.integration
+def test_route_analysis_survives_new_session(monkeypatch) -> None:
+    from uuid import uuid4
+
+    from api.routes_jobs import analyze_job_endpoint
+    from infra.llm.provider import MockLLMProvider
+    from services import job_analysis_store
+
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        pytest.skip("DATABASE_URL not set")
+    init_db(url)
+    factory = get_sessionmaker(url)
+    job = _job(str(uuid4()), str(uuid4()))
+    job.description = "Responsabilidades: Criar APIs"
+    provider = MockLLMProvider({"role": []})
+    monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
+    with factory() as db:
+        JobRepository(db).upsert(job)
+    for _ in range(2):
+        with factory() as db:
+            response = analyze_job_endpoint(job.id, job.workspace_id, db)
+            assert response["analysis"].evidence == {"responsibilities": ["Criar APIs"]}
+    assert len(provider.prompts) == 1

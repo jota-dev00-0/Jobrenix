@@ -117,8 +117,15 @@ def test_jobs_analyze_includes_job_id_and_published_at(monkeypatch) -> None:
     from api import routes_jobs
 
     monkeypatch.setattr(routes_jobs, "JobRepository", FakeJobRepo)
-    monkeypatch.setattr(routes_jobs, "analyze_job", lambda **kwargs: {"ok": True})
-    monkeypatch.setattr(routes_jobs, "build_llm", lambda **kwargs: object())
+    from domain.models import Job
+    from infra.llm.provider import MockLLMProvider
+    from services import job_analysis_store
+
+    job = Job.model_validate(FakeJob("j1", "Dev").model_dump())
+    provider = MockLLMProvider({"role": []})
+    monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
+    monkeypatch.setattr(FakeJobRepo, "get", lambda self, **kw: job)
+    monkeypatch.setattr(FakeJobRepo, "upsert", lambda self, value: value, raising=False)
     app.dependency_overrides[get_session] = lambda: object()
     client = TestClient(app)
 
@@ -126,6 +133,11 @@ def test_jobs_analyze_includes_job_id_and_published_at(monkeypatch) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["job_id"] == "j1"
+    assert body["analysis"]["available"] is False
+    assert body["analysis"]["responsibilities"] == []
+    assert body["analysis"]["evidence"] == {}
+    assert body["analysis"]["message"] == "análise indisponível"
+    assert len(provider.prompts) == 1
     assert body["job_url"] == "https://example.com/1"
     assert body["published_at"] == "2026-12-01T00:00:00+00:00"
     app.dependency_overrides.clear()

@@ -8,10 +8,9 @@ from sqlalchemy.orm import Session
 
 from domain.models import Job
 from infra.db.session import get_session
-from infra.llm.provider import build_llm
 from infra.repositories.job_repo import JobRepository
 from infra.repositories.tool_execution_repo import ToolExecutionRepository
-from services.job_analyzer import analyze_job
+from services.job_analysis_store import get_or_analyze_job
 from services.job_search import discover_jobs
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -143,17 +142,5 @@ def analyze_job_endpoint(
     job = repo.get(job_id=job_id, workspace_id=workspace_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    mock_payload = {
-        "role": job.title,
-        "company": job.company,
-        "location": job.location,
-        "seniority": None,
-        "responsibilities": [f"Perform {job.title} responsibilities"],
-        "required_skills": job.requirements,
-        "nice_to_have": [],
-    }
-    result = analyze_job(
-        text=job.description or job.title,
-        llm=build_llm(mock_payload=mock_payload),
-    )
+    result = get_or_analyze_job(job, repo=repo)
     return {"analysis": result, **job_reference(db, workspace_id=workspace_id, job_id=job_id)}
