@@ -83,3 +83,50 @@ def test_analysis_cached_until_description_changes() -> None:
     job.description = "Dev Python"
     get_or_analyze_job(job, llm=llm)
     assert len(llm.prompts) == 2
+
+
+def test_analysis_unavailable_no_fabrication() -> None:
+    from unittest.mock import Mock
+
+    failing = Mock()
+    failing.generate_structured.side_effect = RuntimeError()
+    for provider in (None, failing):
+        result = analyze_job(text="Dev", llm=provider)
+        assert not result.available and result.responsibilities == []
+        assert result.message == "análise indisponível"
+
+
+def test_extract_from_headings_without_llm() -> None:
+    result = analyze_job(
+        text="Responsabilidades:\n- Criar APIs\nRequisitos: Python"
+        "\nDiferenciais:\nSQL\nBenefícios:\nVR",
+        llm=None,
+    )
+    assert result.responsibilities == ["Criar APIs"]
+    assert result.required_skills == ["Python"]
+    assert result.nice_to_have == ["SQL"]
+    assert result.company == "não informado"
+
+
+def test_llm_prompt_portuguese_with_excerpts() -> None:
+    llm = MockLLMProvider({"role": "Dev"})
+    analyze_job(text="Dev", llm=llm)
+    assert "português" in llm.prompts[0] and "source_excerpt" in llm.prompts[0]
+
+
+def test_all_items_have_source_excerpt() -> None:
+    llm = MockLLMProvider(
+        {
+            "role": "Dev",
+            "responsibilities": ["Criar APIs", "Inventado"],
+            "required_skills": ["SQL", "Java"],
+            "evidence": {
+                "responsibilities": ["Criar APIs", "Inventado"],
+                "required_skills": ["Usar SQL", "Java"],
+            },
+        }
+    )
+    result = analyze_job(text="Criar APIs\nUsar SQL", llm=llm)
+    assert result.responsibilities == ["Criar APIs"]
+    assert result.required_skills == ["SQL"]
+    assert result.evidence == {"responsibilities": ["Criar APIs"], "required_skills": ["Usar SQL"]}

@@ -376,10 +376,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] No provider or no headings yields `available=False`, `responsibilities=[]`, no invented text
-- [ ] Structured description yields items with their original `source_excerpt`
-- [ ] Unit tests updated/extended in `tests/unit/test_job_analyzer.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] No provider or no headings yields `available=False`, `responsibilities=[]`, no invented text
+- [x] Structured description yields items with their original `source_excerpt`
+- [x] Unit tests updated/extended in `tests/unit/test_job_analyzer.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
