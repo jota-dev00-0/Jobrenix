@@ -157,6 +157,9 @@ def test_profile_extraction_and_grounded_generation() -> None:
     assert profile.soft_skills == ["Comunicação", "Empatia"]
     profile.confirmed = True
     profile.projects = [Project(name=str(i)) for i in range(4)]
+    profile.contact.email = "ana@example.org"
+    profile.contact.phone = "11999990000"
+    profile.contact.linkedin = "https://linkedin.com/in/example"
     llm = CapturingLLM({"skills": ["Python", "Empatia"], "soft_skills": ["Invented"],
                         "github": "fake", "phone": "fake", "projects": [{"name": "fake"}]})
     draft = generate_resume_draft(
@@ -164,9 +167,11 @@ def test_profile_extraction_and_grounded_generation() -> None:
         skill=load_skill("skills/career_resume_optimizer/SKILL.md"), llm=llm,
     )
     sent = json.loads(llm.prompts[0])["profile"]
-    assert len(sent["projects"]) == 4
+    assert [project["name"] for project in sent["projects"]] == ["0", "1", "2", "3"]
     assert sent["github"] == draft.content.github == profile.contact.github
-    assert draft.content.phone is None and draft.content.full_name == "Example"
+    assert draft.content.phone == "11999990000" and draft.content.full_name == "Example"
+    assert draft.content.email == "ana@example.org"
+    assert draft.content.linkedin == "https://linkedin.com/in/example"
     assert draft.content.soft_skills == profile.soft_skills
     assert draft.content.skills == ["Python"]
     assert not draft.content.projects

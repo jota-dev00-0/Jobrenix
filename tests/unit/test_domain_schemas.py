@@ -65,6 +65,9 @@ def test_resume_contact_roundtrip() -> None:
     )
     content = ResumeContent(**contact.model_dump(exclude={"location"}), soft_skills=["Listening"])
     assert ResumeContent.model_validate_json(content.model_dump_json()) == content
+    assert (content.full_name, content.email, content.phone, content.linkedin, content.github,
+            content.soft_skills) == ("Example", "test@example.invalid", "000", "example",
+                                     "https://github.com/example", ["Listening"])
 
 
 def test_job_origin_and_analysis() -> None:

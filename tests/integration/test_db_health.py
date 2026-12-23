@@ -32,6 +32,12 @@ def test_legacy_job_backfill(monkeypatch) -> None:
         conn.execute(text("CREATE TABLE jobs (id text PRIMARY KEY, raw_metadata_json json)"))
         conn.execute(text("CREATE TABLE profiles (payload_json json)"))
         conn.execute(text("INSERT INTO profiles VALUES ('{}')"))
+        payload = {"contact": {"full_name": "Ana", "github": "https://github.com/example"},
+                   "soft_skills": ["Comunicação"]}
+        import json
+
+        conn.execute(text("INSERT INTO profiles VALUES (CAST(:p AS json))"),
+                     {"p": json.dumps(payload)})
         conn.execute(
             text("INSERT INTO jobs VALUES (:id, json_build_object('posted_at', CAST(:v AS text)))"),
             [{"id": "a", "v": "2026-01-01T00:00:00Z"}, {"id": "b", "v": "unknown"}],
@@ -55,4 +61,8 @@ def test_legacy_job_backfill(monkeypatch) -> None:
         ).all()
         assert rows[0][0] == "board" and rows[0][1].year == 2025
         assert tuple(rows[1]) == (None,) * 5
-        assert conn.scalar(text("SELECT payload_json FROM profiles")) == {}
+        assert conn.scalar(text("SELECT payload_json FROM profiles WHERE github IS NULL")) == {}
+        migrated = conn.execute(text(
+            "SELECT payload_json, github, soft_skills FROM profiles WHERE github IS NOT NULL"
+        )).one()
+        assert tuple(migrated) == (payload, payload["contact"]["github"], ["Comunicação"])

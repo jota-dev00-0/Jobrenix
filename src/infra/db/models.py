@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Computed, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -67,6 +67,12 @@ class ProfileRecord(Base):
     version: Mapped[int] = mapped_column(Integer)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    github: Mapped[str | None] = mapped_column(
+        Text, Computed("payload_json->'contact'->>'github'", persisted=True)
+    )
+    soft_skills: Mapped[list[str] | None] = mapped_column(
+        JSON, Computed("payload_json->'soft_skills'", persisted=True)
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 

@@ -16,6 +16,14 @@ def init_db(database_url: str | None = None) -> None:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
+        # Keep historical versions and future writes derived from the same profile payload.
+        conn.execute(text("""
+            ALTER TABLE profiles
+              ADD COLUMN IF NOT EXISTS github TEXT GENERATED ALWAYS AS
+                (payload_json->'contact'->>'github') STORED,
+              ADD COLUMN IF NOT EXISTS soft_skills JSON GENERATED ALWAYS AS
+                (payload_json->'soft_skills') STORED
+        """))
         legacy = "published_at" not in {c["name"] for c in inspect(conn).get_columns("jobs")}
         conn.execute(
             text("""
