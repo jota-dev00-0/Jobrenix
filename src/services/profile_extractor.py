@@ -12,7 +12,8 @@ SECTION_ALIASES = {
     "education": ["education", "formação", "formacao", "academic", "formação acadêmica",
                   "formacao academica"],
     "skills": ["skills", "habilidades", "tecnologias", "tech skills", "hard skills",
-               "competências", "competencias", "habilidades interpessoais (soft skills)",
+               "competências", "competencias", "habilidades técnicas", "habilidades tecnicas"],
+    "soft_skills": ["habilidades interpessoais (soft skills)",
                "habilidades interpessoais", "soft skills"],
     "projects": ["projects", "projetos", "projetos pessoais", "portfolio", "portfólio"],
     "languages": ["languages", "idiomas", "idioma", "línguas", "linguas"],
@@ -323,9 +324,17 @@ def extract_profile(*, profile_id: str, workspace_id: str, text: str) -> Candida
     all_text = "\n".join(text.splitlines())
     email = EMAIL_RE.search(all_text)
     phone = PHONE_RE.search(all_text)
+    github = re.search(
+        r"(?<![\w./@-])(?:https?://)?(?:www\.)?github\.com/[\w-]+/?(?=$|[\s|,;)])",
+        text, re.IGNORECASE,
+    )
+    linkedin = re.search(
+        r"(?<![\w./@-])(?:https?://)?(?:www\.)?linkedin\.com/in/[\w-]+/?(?=$|[\s|,;)])",
+        text, re.IGNORECASE,
+    )
     name = None
     for line in [entry.strip() for entry in text.splitlines() if entry.strip()][:3]:
-        if EMAIL_RE.search(line) or "@" in line:
+        if EMAIL_RE.search(line) or "@" in line or URL_RE.search(line) or "linkedin.com/" in line:
             continue
         low = line.lower().strip(": ")
         if low in {a for aliases in SECTION_ALIASES.values() for a in aliases}:
@@ -406,7 +415,6 @@ def extract_profile(*, profile_id: str, workspace_id: str, text: str) -> Candida
         for part in _split_skill_line(item):
             if _is_noise_item(part, section="skills"):
                 continue
-            # keep soft-skill sentences as evidence items
             skills.append(part)
 
     # allow comma-separated single line
@@ -431,6 +439,8 @@ def extract_profile(*, profile_id: str, workspace_id: str, text: str) -> Candida
         workspace_id=workspace_id,
         contact=Contact(
             full_name=name,
+            github=github.group() if github else None,
+            linkedin=linkedin.group() if linkedin else None,
             email=email.group(0) if email else None,
             phone=phone.group(0) if phone else None,
         ),
@@ -439,6 +449,10 @@ def extract_profile(*, profile_id: str, workspace_id: str, text: str) -> Candida
         education=education,
         projects=projects,
         skills=skills,
+        soft_skills=[
+            part for item in _split_items(buckets["soft_skills"])
+            for part in _split_skill_line(item.replace(",", "|"))
+        ],
         languages=languages,
         certifications=certifications,
         confirmed=False,

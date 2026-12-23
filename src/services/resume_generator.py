@@ -4,7 +4,14 @@ import json
 from uuid import uuid4
 
 from domain.enums import ValidationStatus
-from domain.models import CandidateEvidence, CandidateProfile, Job, ResumeContent, ResumeDraft
+from domain.models import (
+    CandidateEvidence,
+    CandidateProfile,
+    Contact,
+    Job,
+    ResumeContent,
+    ResumeDraft,
+)
 from infra.llm.provider import LLMProvider
 from services.job_analyzer import JobAnalysis
 from services.skill_loader import SkillRef
@@ -38,6 +45,7 @@ def generate_resume_draft(
     skill: SkillRef,
     llm: LLMProvider,
 ) -> ResumeDraft:
+    contact = profile.contact if profile.confirmed else Contact()
     prompt = {
         "instruction": (
             "Use only the compact evidence below. Do not invent facts. "
@@ -58,6 +66,8 @@ def generate_resume_draft(
         },
         "profile": {
             "id": profile.id,
+            "github": contact.github,
+            "soft_skills": profile.soft_skills,
             "version": profile.version,
             "summary": _clip(profile.summary, 700),
             "experiences": [
@@ -74,7 +84,7 @@ def generate_resume_draft(
                     "description": _clip(p.description, 300),
                     "technologies": [_clip(t, 80) for t in p.technologies[:8]],
                 }
-                for p in profile.projects[:2]
+                for p in profile.projects
             ],
             "skills": [_clip(s, 100) for s in profile.skills[:30]],
             "education": [
@@ -116,7 +126,13 @@ def generate_resume_draft(
             allowed_skills.append(skill_name)
         else:
             gaps.append(f"skill_without_evidence:{skill_name}")
-    content = content.model_copy(update={"skills": allowed_skills})
+    projects = {p.name: p for p in profile.projects}
+    content = content.model_copy(update={
+        **contact.model_dump(exclude={"location"}),
+        "skills": allowed_skills,
+        "soft_skills": profile.soft_skills.copy() if profile.confirmed else [],
+        "projects": [projects[p.name] for p in content.projects if p.name in projects],
+    })
 
     # Guardrail: ensure no experience/company hallucination outside profile.
     allowed_companies = {(e.company or "").strip().lower() for e in profile.experiences}

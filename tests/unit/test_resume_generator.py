@@ -139,3 +139,42 @@ def test_generator_does_not_mutate_profile() -> None:
         llm=llm,
     )
     assert profile.model_dump() == before
+
+
+def test_profile_extraction_and_grounded_generation() -> None:
+    import json
+
+    from domain.models import Project
+    from services.profile_extractor import extract_profile
+
+    profile = extract_profile(
+        profile_id="p", workspace_id="ws1",
+        text="Example\nhttps://github.com/example\nHabilidades técnicas: Python\n"
+             "Habilidades interpessoais (Soft Skills): Comunicação, Empatia",
+    )
+    assert profile.contact.github == "https://github.com/example"
+    assert profile.skills == ["Python"]
+    assert profile.soft_skills == ["Comunicação", "Empatia"]
+    profile.confirmed = True
+    profile.projects = [Project(name=str(i)) for i in range(4)]
+    llm = CapturingLLM({"skills": ["Python", "Empatia"], "soft_skills": ["Invented"],
+                        "github": "fake", "phone": "fake", "projects": [{"name": "fake"}]})
+    draft = generate_resume_draft(
+        profile=profile, job=_job(), analysis=_analysis(), evidence=_evidence(),
+        skill=load_skill("skills/career_resume_optimizer/SKILL.md"), llm=llm,
+    )
+    sent = json.loads(llm.prompts[0])["profile"]
+    assert len(sent["projects"]) == 4
+    assert sent["github"] == draft.content.github == profile.contact.github
+    assert draft.content.phone is None and draft.content.full_name == "Example"
+    assert draft.content.soft_skills == profile.soft_skills
+    assert draft.content.skills == ["Python"]
+    assert not draft.content.projects
+
+
+def test_repository_is_not_contact() -> None:
+    from services.profile_extractor import extract_profile
+
+    profile = extract_profile(profile_id="p", workspace_id="w",
+                              text="Projects\nhttps://github.com/example/repo")
+    assert profile.contact.github is None

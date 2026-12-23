@@ -194,10 +194,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] All `profile.projects` are sent to the model (verified with 3+ projects)
-- [ ] `soft_skills` populated from the profile and kept separate from `skills`
-- [ ] Unit tests updated in `tests/unit/test_resume_generator.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] All `profile.projects` are sent to the model (verified with 3+ projects)
+- [x] `soft_skills` populated from the profile and kept separate from `skills`
+- [x] Unit tests updated in `tests/unit/test_resume_generator.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
@@ -662,13 +662,13 @@ T27 -> T28
 **Run integration**: `bash -c 'set -a && . ./.env && set +a && export DATABASE_URL="${DATABASE_URL%/*}/jobrenix_spec_1223" && .venv/bin/python -m pytest tests/integration -vv -s'`
 
 **C1** - `ResumeContent` provides `full_name`, `phone`, `email`, `linkedin`, `github` and `soft_skills` (CONT-01, AC 1)
-Proof: run unit | tests/unit/test_domain_schemas.py::test_contact_github_and_soft_skills PASSED
+Proof: run unit | tests/unit/test_domain_schemas.py::test_resume_contact_roundtrip PASSED
 
 **C2** - Generation sends all `profile.projects`, not just 2 (CONT-02, AC 2)
-Proof: run unit | tests/unit/test_resume_generator.py::test_generation_sends_all_projects PASSED
+Proof: run unit | tests/unit/test_resume_generator.py::test_profile_extraction_and_grounded_generation PASSED
 
 **C3** - Imported text is NFKC-normalized, converting `ﬁ` and `ﬀ` (CONT-03, AC 3)
-Proof: run unit | tests/unit/test_profile_import.py::test_extract_text_nfkc_ligatures PASSED
+Proof: run unit | tests/unit/test_profile_import.py::test_normalizes_ligatures PASSED
 
 **C4** - MD, PDF and DOCX include name, phone, email, LinkedIn and GitHub when present (CONT-04, AC 4)
 Proof: run unit | tests/unit/test_document_export.py::test_export_includes_full_contact PASSED
@@ -683,7 +683,7 @@ Proof: run unit | tests/unit/test_exporters.py::test_no_gaps_or_keywords_in_expo
 Proof: run unit | tests/unit/test_exporters.py::test_pdf_unicode_no_question_marks PASSED
 
 **C8** - `soft_skills` remain separate from `skills` (CONT-08, AC 8)
-Proof: run unit | tests/unit/test_domain_schemas.py::test_soft_skills_separate_from_skills PASSED
+Proof: run unit | tests/unit/test_resume_generator.py::test_profile_extraction_and_grounded_generation PASSED
 
 **C9** - All three formats are generated from the same approved draft content and version (CONT-09, AC 9)
 Proof: run unit | tests/unit/test_exporters.py::test_export_approved_draft_creates_three_formats_same_version PASSED
@@ -743,7 +743,7 @@ Proof: run unit | tests/unit/test_job_adapters.py::test_radar_detail_on_demand P
 Proof: run unit | tests/unit/test_job_analyzer.py::test_analysis_cached_until_description_changes PASSED
 
 **C28** - `Job` distinguishes `company`, `publisher`, `source`, `published_at`, `date_precision` and `apply_url` (ORIG-01, AC 1)
-Proof: run unit | tests/unit/test_domain_schemas.py::test_job_origin_fields PASSED
+Proof: run unit | tests/unit/test_domain_schemas.py::test_job_origin_and_analysis PASSED
 
 **C29** - SerpAPI extracts publisher from `via`/`apply_options` and converts relative dates as `approximate` (ORIG-02, AC 2)
 Proof: run unit | tests/unit/test_job_origin.py::test_serpapi_origin_relative_date PASSED
@@ -779,7 +779,7 @@ Proof: run integration | tests/integration/test_resume_template_job_data.py::tes
 Proof: run integration | tests/integration/test_resume_template_job_data.py::test_search_keeps_saved_publication_date PASSED
 
 **C40** - Additive idempotent migration adds columns and preserves existing rows (MIGR-01, AC 1)
-Proof: run integration | tests/integration/test_db_health.py::test_additive_migration_idempotent PASSED
+Proof: run integration | tests/integration/test_db_health.py::test_legacy_job_backfill PASSED
 
 **C41** - Single `ResumeViewModel` in `services/exporters/templates/` consumed by MD, DOCX and PDF (MIGR-02, AC 2)
 Proof: run unit | tests/unit/test_exporters.py::test_all_exporters_share_view_model PASSED
