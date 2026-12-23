@@ -301,3 +301,14 @@ def test_markdown_complete_without_review(tmp_path):
     ):
         assert value in text
     assert not any(v in text for v in ("Gaps", "Keywords", "internal", "Kubernetes"))
+
+
+def test_docx_exporter_uses_template(tmp_path):
+    from docx import Document
+
+    from services.exporters.docx_exporter import export_docx
+
+    doc = Document(export_docx(sample(), tmp_path / "a.docx"))
+    assert doc.paragraphs[0].text == "Pessoa Exemplo"
+    assert doc.paragraphs[0].runs[0].underline
+    assert "Gaps" not in "".join(p.text for p in doc.paragraphs)

@@ -297,9 +297,9 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] `export_docx` emits anexo 1 layout with no `Gaps (no evidence)`
-- [ ] Unit test updated in `tests/unit/test_exporters.py`
-- [ ] Quick gate passes with no silent test deletions
+- [x] `export_docx` emits anexo 1 layout with no `Gaps (no evidence)`
+- [x] Unit test updated in `tests/unit/test_exporters.py`
+- [x] Quick gate passes with no silent test deletions
 
 **Tests**: unit
 **Gate**: quick
