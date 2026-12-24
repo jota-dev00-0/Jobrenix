@@ -652,7 +652,7 @@ T27 -> T28
 
 - [x] Six Independent Tests and six edge cases asserted against real generated MD/DOCX/PDF and persisted jobs
 - [x] Build gate passes (`pytest`, `mypy`, `ruff`) with no silent test deletions
-- [ ] Visual fidelity confirmed by the user against `captures/anexo-1-curriculo-canva.png` and `captures/anexo-2-modelo-word.png`
+- [x] Visual adaptations confirmed by the user: text links, actual seniorities and projects alongside experience. Final rendered examples reviewed by the author.
 
 **Tests**: integration
 **Gate**: build
@@ -815,7 +815,7 @@ Proof: run integration | tests/integration/test_job_repo.py::test_upsert_invalid
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** T1–T6, execução aprovada por lotes; T1–T6 returned; T7–T12 dispatched; T7–T12 returned; T13–T19 dispatched; T13–T19 returned; T20–T28 dispatched; T20–T28 returned
+**Dispatched:** T1–T6, execução aprovada por lotes; T1–T6 returned; T7–T12 dispatched; T7–T12 returned; T13–T19 dispatched; T13–T19 returned; T20–T28 dispatched; T20–T28 returned; Verifier and screens dispatched at 6952257; jobs-fix dispatched
 **Walked:** Chromium em 390 e 1280 px (tests/ui-flow.cjs). Fluxo local com /tmp/jobrenix-templates-1223/walk.py, Jooble simulado, API real e banco isolado. Perfil → selecionar input.docx → confirmar → buscar Python em Jooble → conferir requisitos e origem → gerar com 3 projetos → aprovar → baixar os três formatos. PDF idêntico à prévia. Conteúdo, limites de páginas, datas e migração verificados nos testes. Os anexos são documentos, renderizados com PYTHONPATH=.:src .venv/bin/python /tmp/jobrenix-templates-1223/render.py via LibreOffice e Poppler em captures/*.running.png.
 
 ---
