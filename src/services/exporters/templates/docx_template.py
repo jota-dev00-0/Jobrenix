@@ -40,11 +40,19 @@ def render_docx(vm: ResumeViewModel, path: Path) -> Path:
         if body:
             centered(body)
     for title, items in blocks.items():
+        if title == "Idiomas" and vm.skills:
+            doc.add_paragraph("Idioma: " + " | ".join(items))
+            continue
         heading = doc.add_paragraph()
-        heading.add_run(title + ":").bold = True
+        label = {
+            "Habilidades técnicas": "Habilidades",
+            "Habilidades Interpessoais": "Habilidades Interpessoais (Soft Skills)",
+        }.get(title, title)
+        heading.add_run(label + ":").bold = True
         heading.paragraph_format.keep_with_next = True
         if title in ("Habilidades técnicas", "Idiomas"):
-            doc.add_paragraph(" | ".join(items))
+            prefix = "Tech Skills: " if title == "Habilidades técnicas" else "Idioma: "
+            doc.add_paragraph(prefix + " | ".join(items))
             continue
         for item in items:
             p = doc.add_paragraph(
@@ -54,5 +62,40 @@ def render_docx(vm: ResumeViewModel, path: Path) -> Path:
             p.add_run(("- " if title in ("Cursos", "Formação") else "") + first)
             if details:
                 p.add_run("\n" + details).italic = title == "Formação"
+    # Measure rendered pages so long summaries also fit, without dropping paragraphs.
     doc.save(str(path))
+    import subprocess
+    import tempfile
+
+    from pypdf import PdfReader
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for size in (11, 10, 9, 8, 7, 6, 5):
+            for paragraph in doc.paragraphs:
+                paragraph.paragraph_format.space_after = Pt(0 if size < 11 else 3)
+                if size < 11:
+                    paragraph.paragraph_format.line_spacing = Pt(size + 1)
+                    for run in paragraph.runs:
+                        run.font.size = Pt(size)
+            doc.save(str(path))
+            subprocess.run(
+                [
+                    "libreoffice",
+                    "-env:UserInstallation=" + (root / "lo").as_uri(),
+                    "--headless",
+                    "--convert-to",
+                    "pdf",
+                    "--outdir",
+                    str(root),
+                    str(path),
+                ],
+                check=True,
+                capture_output=True,
+                timeout=45,
+            )
+            if len(PdfReader(root / path.with_suffix(".pdf").name).pages) <= 2:
+                break
+        else:
+            raise ValueError("Conteúdo extenso demais para duas páginas legíveis.")
     return path

@@ -24,9 +24,7 @@ from services.job_normalizer import normalize_job
 from services.job_verification import classify_job_status
 
 
-def _build_sources(
-    settings: Settings, selected: list[str] | None = None
-) -> list[JobSource]:
+def _build_sources(settings: Settings, selected: list[str] | None = None) -> list[JobSource]:
     # serpapi first: richer descriptions; jooble after: fast discovery/snippets.
     all_sources: list[JobSource] = [
         SerpApiJobsSource(api_key=settings.serpapi_api_key, settings=settings),
@@ -46,9 +44,14 @@ def _normalized_status(
     if result.posted_at or result.raw_metadata.get("status"):
         explicit = result.raw_metadata.get("status")
         explicit_status = explicit if isinstance(explicit, str) else None
-        return classify_job_status(
-            posted_at=result.posted_at, explicit_status=explicit_status
-        )
+        status = classify_job_status(posted_at=result.posted_at, explicit_status=explicit_status)
+        if (
+            result.source == "radar_empregos"
+            and status == JobVerificationStatus.ACTIVE
+            and (explicit_status or "").strip().lower() not in {"active", "open"}
+        ):
+            return JobVerificationStatus.UNVERIFIED
+        return status
     return fallback_status
 
 

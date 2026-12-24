@@ -65,9 +65,21 @@ def test_resume_contact_roundtrip() -> None:
     )
     content = ResumeContent(**contact.model_dump(exclude={"location"}), soft_skills=["Listening"])
     assert ResumeContent.model_validate_json(content.model_dump_json()) == content
-    assert (content.full_name, content.email, content.phone, content.linkedin, content.github,
-            content.soft_skills) == ("Example", "test@example.invalid", "000", "example",
-                                     "https://github.com/example", ["Listening"])
+    assert (
+        content.full_name,
+        content.email,
+        content.phone,
+        content.linkedin,
+        content.github,
+        content.soft_skills,
+    ) == (
+        "Example",
+        "test@example.invalid",
+        "000",
+        "example",
+        "https://github.com/example",
+        ["Listening"],
+    )
 
 
 def test_job_origin_and_analysis() -> None:
@@ -98,6 +110,8 @@ def test_job_origin_and_analysis() -> None:
     )
     assert (enriched.company, enriched.publisher, enriched.source) == ("Employer", "board", "feed")
     assert enriched.published_at == now
+    assert enriched.date_precision == "exact"
+    assert str(enriched.apply_url) == "https://example.invalid/apply"
     analysis = JobAnalysis(role="Dev")
     assert analysis.available and analysis.evidence == {}
     assert JobAnalysis(role="Dev", evidence={"Dev": ["Dev"]}).evidence["Dev"] == ["Dev"]

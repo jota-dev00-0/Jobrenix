@@ -101,7 +101,7 @@ def test_dedupe_by_content_keeps_richer_serpapi_description() -> None:
     assert set(out[0].raw_metadata["sources"]) == {"jooble", "serpapi"}
 
 
-def test_normalize_populates_requirements() -> None:
+def test_normalize_populates_requirements(job_client, monkeypatch) -> None:
     from unittest.mock import Mock
 
     from infra.repositories.job_repo import JobRepository
@@ -118,6 +118,31 @@ def test_normalize_populates_requirements() -> None:
     saved = JobRepository(db).upsert(job)
     assert saved.model_dump(mode="json")["requirements"] == ["SQL", "Python"]
     assert db.add.call_args.args[0].requirements_json == saved.requirements
+
+    from infra.llm.provider import MockLLMProvider
+    from services import job_analysis_store, job_search
+    from tests.integration.test_full_flow import FakeSource
+
+    client, ws = job_client
+    result.description = "Usar SQL diariamente"
+    monkeypatch.setattr(job_search, "_build_sources", lambda *a, **kw: [FakeSource(result)])
+    provider = MockLLMProvider(
+        {
+            "role": "Dev",
+            "required_skills": ["SQL"],
+            "evidence": {"required_skills": ["Usar SQL diariamente"]},
+        }
+    )
+    monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
+    before = client.post("/api/jobs/discover", json={"workspace_id": ws, "role": "Dev"}).json()[
+        "jobs"
+    ][0]
+    assert before["requirements"] == []
+    assert client.post(
+        "/api/jobs/analyze", params={"workspace_id": ws, "job_id": before["id"]}
+    ).is_success
+    after = client.get("/api/jobs/list", params={"workspace_id": ws}).json()["jobs"][0]
+    assert after["id"] == before["id"] and after["requirements"] == ["SQL"]
 
 
 def test_normalize_origin_without_company():

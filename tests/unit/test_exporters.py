@@ -32,7 +32,17 @@ def test_export_approved_draft_creates_three_formats_same_version(tmp_path: Path
     assert all(Path(a.path).exists() for a in artifacts)
     names = {Path(a.path).stem for a in artifacts}
     assert len(names) == 1  # same base name/versioned content target
-    assert all("Built APIs." in read_artifact(a) and "Acme" in read_artifact(a) for a in artifacts)
+    for artifact in artifacts:
+        text = read_artifact(artifact)
+        assert "Built APIs." in text and ("ACME" if artifact.format == "pdf" else "Acme") in text
+    second = _draft()
+    second.id, second.profile_version = "next", 3
+    second.content.summary = "Segunda revisão"
+    for artifact in export_approved_draft(workspace_id="ws1", draft=second, base_dir=tmp_path):
+        text = read_artifact(artifact)
+        assert (
+            artifact.draft_id == "next" and "Segunda revisão" in text and "Built APIs." not in text
+        )
 
 
 def test_export_requires_approval(tmp_path: Path) -> None:
@@ -155,6 +165,10 @@ def test_docx_matches_anexo1_layout(tmp_path):
     name = doc.paragraphs[0]
     assert name.alignment == 1 and name.runs[0].bold and name.runs[0].underline
     assert any(r.bold and "JÚNIOR" in r.text for p in doc.paragraphs for r in p.runs)
+    assert any(r.italic and "2023" in r.text for p in doc.paragraphs for r in p.runs)
+    assert any(p.style.name == "List Bullet" and "Comunicação" in p.text for p in doc.paragraphs)
+    assert any(p.alignment == 1 and "Desenvolvimento" in p.text for p in doc.paragraphs)
+    assert any(p.runs[0].bold and p.text == "Habilidades:" for p in doc.paragraphs if p.runs)
     body = "\n".join(p.text for p in doc.paragraphs)
     for item in (
         "Objetivo",
@@ -210,6 +224,7 @@ def test_docx_a4_two_pages_max(tmp_path):
     ] == [21, 29.7, 2, 2, 2, 2]
     font = doc.styles["Normal"].font
     assert font.name == "Arial" and font.size.pt == 11 and not doc.tables
+    assert not s._sectPr.xpath('./w:cols[@w:num != "1"]')
     assert len(pages(path)) <= 2
 
 
@@ -222,6 +237,8 @@ def test_docx_project_counts_0_3_6(tmp_path):
         body = "".join(p.extract_text() for p in result)
         assert ("Projetos" in body) == bool(count)
         assert all(f"Projeto{i}" in body for i in range(count))
+        assert body.count("processamento de dados") == count
+        assert all(f"github.com/example/api{i}" in body for i in range(count))
         assert "Organização" in body
 
 
@@ -242,8 +259,12 @@ def make_pdf(path, count=3, experience=True):
 def test_pdf_unicode_no_question_marks(tmp_path):
     _, body = make_pdf(tmp_path / "a.pdf")
     assert (
-        "Łódź" in body and "Ж" in body and "Ω" in body and "Dev – Acme" in body and "?" not in body
+        "Łódź" in body and "Ж" in body and "Ω" in body and "ACME – DEV" in body and "?" not in body
     )
+    draft = sample()
+    draft.content.summary = "東京"
+    exports = export_approved_draft(workspace_id="ws1", draft=draft, base_dir=tmp_path)
+    assert "東京" in read_artifact(next(a for a in exports if a.format == "pdf"))
 
 
 def test_pdf_matches_anexo2_layout(tmp_path):
@@ -260,6 +281,18 @@ def test_pdf_matches_anexo2_layout(tmp_path):
         assert title in body
     data = result[0].get_contents().get_data()
     assert data.count(b" l S") >= 3 and b" re f" in data and "HOBBIES" not in body
+    assert b"0.9843 0.9725 0.9529 rg" in data and b"36.00 " in data
+    assert "TELEFONE" in body and "E-MAIL" in body and "PESSOA EXEMPLO" in " ".join(body.split())
+    positions = {}
+
+    def locate(text, cm, tm, font, size):
+        if text.strip() in ("FORMAÇÃO", "COMPETÊNCIAS", "IDIOMAS"):
+            positions[text.strip()] = tm[4:6]
+
+    result[0].extract_text(visitor_text=locate)
+    x, y = zip(*(positions[k] for k in ("FORMAÇÃO", "COMPETÊNCIAS", "IDIOMAS")), strict=True)
+    assert 35 < x[0] < 43 and x[1] - x[0] > 150 and x[2] - x[1] > 150
+    assert max(y) - min(y) < 1
 
 
 def test_pdf_projects_instead_of_experience(tmp_path):
@@ -281,6 +314,7 @@ def test_pdf_project_counts_0_3_6(tmp_path):
             result, body = make_pdf(tmp_path / "a.pdf", count, experience)
             assert len(result) <= 2 and ("EXPERIÊNCIA" in body) == experience
             assert body.count("Projeto") == count
+            assert " ".join(body.split()).count("tempo real.") == count
             for i in range(count):
                 assert f"Projeto{i}" in body and f"github.com/example/api{i}" in body
 
@@ -353,12 +387,33 @@ def test_all_exporters_share_view_model(tmp_path, monkeypatch):
     views = []
 
     def record(self, *args, **kwargs):
+        kwargs["summary"] = "Somente no modelo compartilhado"
         original(self, *args, **kwargs)
         views.append(self)
 
     monkeypatch.setattr(ResumeViewModel, "__init__", record)
-    export_approved_draft(workspace_id="ws1", draft=sample(), base_dir=tmp_path)
+    artifacts = export_approved_draft(workspace_id="ws1", draft=sample(), base_dir=tmp_path)
+    for artifact in artifacts:
+        assert "Somente no modelo compartilhado" in read_artifact(artifact)
     assert len(views) == 3 and views[0] == views[1] == views[2]
+
+
+def test_long_summary_preserved_on_two_pages(tmp_path):
+    from pypdf import PdfReader
+
+    draft = sample()
+    draft.content.summary = "Linha\n" * 180 + "Fim"
+    for artifact in export_approved_draft(workspace_id="ws1", draft=draft, base_dir=tmp_path):
+        if artifact.format == "md":
+            continue
+        path = Path(artifact.path)
+        if artifact.format == "docx":
+            path = path.rename(tmp_path / "word.docx")
+            rendered = pages(path)
+        else:
+            rendered = PdfReader(path).pages
+        body = "".join(page.extract_text() for page in rendered)
+        assert len(rendered) <= 2 and body.count("Linha") == 180 and "Fim" in body
 
 
 def test_edge_zero_projects_omits_section(tmp_path):

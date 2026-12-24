@@ -50,12 +50,12 @@ def extract_from_headings(text: str) -> JobAnalysis:
     result = JobAnalysis(role=missing, company=missing, location=missing, seniority=missing)
     field = None
     for raw in _sanitize_untrusted_text(text).splitlines():
-        line = raw.strip(" \t#*-•")
+        line = raw.strip().lstrip(" \t#*-•")
         heading, sep, value = line.partition(":")
         key = heading.strip("* ").lower()
         if key in _FIELDS:
             field = _FIELDS[key]
-            line = value.strip("* -•")
+            line = value.lstrip("* -•")
         elif sep or key in {
             "benefícios",
             "sobre a empresa",
@@ -105,5 +105,7 @@ def analyze_job(*, text: str, llm: LLMProvider | None = None) -> JobAnalysis:
         setattr(result, field, items)
     result.evidence = evidence
     result.available = bool(evidence)
-    result.message = None if evidence else "análise indisponível"
+    if not evidence:
+        return fallback
+    result.message = None
     return result

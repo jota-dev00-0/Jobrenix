@@ -10,6 +10,7 @@ async function flow(browser, width) {
   const jobs = ["A", "B"].map(id => ({id, title:"Cargo " + id, origin_phrase:"Empresa · publicada no Portal", source:"jooble", source_url:"https://example.org"}));
   const profile = {id:"secret", contact:{full_name:"Ana"}, skills:["Python"]};
   let valid = false;
+  let unavailable = false;
   let release;
   const slow = new Promise(resolve => { release = resolve; });
   await page.route("**/*", async route => {
@@ -27,6 +28,8 @@ async function flow(browser, width) {
         sources:[{source:"jooble", status:"skipped", configured:false}]});
       case "/api/jobs/analyze":
         if (search.endsWith("A")) await slow;
+        if (unavailable) return reply({analysis:{available:false,message:"análise indisponível",
+          required_skills:[],responsibilities:[],nice_to_have:[]}});
         return reply({analysis:{required_skills:[search.endsWith("A") ? "Antiga" : "Python"]}});
       case "/api/drafts/generate":
         assert.equal(request.postDataJSON().job_id, "B");
@@ -78,6 +81,10 @@ async function flow(browser, width) {
   await page.click("nav a[href='#vagas']");
   assert.match(await page.innerText("#analysis"), /Python/);
   assert.match(await page.innerText("#sources"), /não configurada/);
+  unavailable = true;
+  await page.locator("#jobs button").last().click();
+  await page.getByText("análise indisponível", {exact:true}).waitFor();
+  assert.match(await page.innerText("#analysis"), /Responsabilidades[\s\S]*Não informado/);
   assert.deepEqual(errors, []);
   await page.close();
 }

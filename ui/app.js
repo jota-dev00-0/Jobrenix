@@ -201,10 +201,12 @@ async function select(item, button) {
     panel.replaceChildren();
     jobHeading(panel, item);
     const a = data.analysis;
+    if (a.message) add(panel, "p", a.message);
     list(panel, "Obrigatórios", a.required_skills?.length ? a.required_skills : ["Não informados"]);
     list(panel, "Desejáveis", a.nice_to_have?.length ? a.nice_to_have : ["Não informados"]);
-    list(panel, "Responsabilidades", a.responsibilities?.filter(text =>
-      text !== "Perform " + item.title + " responsibilities"));
+    const responsibilities = a.responsibilities?.filter(text =>
+      text !== "Perform " + item.title + " responsibilities");
+    list(panel, "Responsabilidades", responsibilities?.length ? responsibilities : ["Não informado"]);
   } catch (error) {
     if (version === analysisVersion) status.textContent = explain(error);
   } finally {

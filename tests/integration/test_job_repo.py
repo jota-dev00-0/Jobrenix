@@ -131,6 +131,13 @@ def test_upsert_accumulates_platforms_and_links(origin_repo):
 
 def test_upsert_invalid_date_preserves_valid(origin_repo):
     job = _job("a", "same")
+    from api.routes_jobs import origin_phrase
+
+    fresh = _job("invalid", "other")
+    fresh.raw_metadata["posted_at"] = "invalid"
+    saved = origin_repo.upsert(fresh)
+    assert saved.published_at is saved.date_precision is None
+    assert "data não informada" in origin_phrase(saved.model_dump(mode="json"))
     job.raw_metadata["posted_at"] = job.collected_at.isoformat()
     origin_repo.upsert(job)
     job.raw_metadata["posted_at"] = "invalid"

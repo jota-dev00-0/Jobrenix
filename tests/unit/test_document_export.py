@@ -62,10 +62,10 @@ def test_export_includes_full_contact(tmp_path):
         else:
             text = " ".join(p.extract_text() for p in PdfReader(path).pages)
         for value in (
-            "Pessoa Exemplo",
+            "PESSOA EXEMPLO" if a.format == "pdf" else "Pessoa Exemplo",
             "00000",
             "demo@example.org",
             "linkedin.example",
             "github.example",
         ):
-            assert value in text
+            assert value in " ".join(text.split())

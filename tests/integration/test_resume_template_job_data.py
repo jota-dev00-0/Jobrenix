@@ -1,4 +1,5 @@
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -46,10 +47,38 @@ def test_job_card_origin_phrase(monkeypatch):
     job = client.get("/api/jobs/list").json()["jobs"][0]
     expected = "Acme · publicada no board.example em 02/01/2026 · encontrada via Tavily"
     assert job["origin_phrase"] == expected
+    for source, date, phrase in [
+        ("serpapi", "há 3 dias", "publicada no Portal há cerca de 3 dias · encontrada via SerpAPI"),
+        (
+            "jooble",
+            "2026-01-02",
+            "publicada no Portal · atualizada em 02/01/2026 · "
+            "encontrada via Jooble · descrição parcial",
+        ),
+        ("tavily", None, "publicada no jobs.example · data não informada · encontrada via Tavily"),
+    ]:
+        listing = JobSourceResult(
+            source=source,
+            title=source,
+            company="Acme",
+            source_url=f"https://jobs.example/{source}",
+            posted_at=date,
+            raw_metadata={
+                "via": "Portal",
+                "source_site": "Portal",
+                "partial_description": source == "jooble",
+            },
+        )
+        monkeypatch.setattr(
+            job_search, "_build_sources", lambda *a, item=listing, **kw: [FakeSource(item)]
+        )
+        card = client.post("/api/jobs/discover", json={"role": "Dev"}).json()["jobs"][0]
+        assert card["origin_phrase"] == "Acme · " + phrase
 
 
 def test_search_keeps_saved_publication_date(monkeypatch):
     first = discover(monkeypatch, date="2026-01-02")
+    assert datetime.fromisoformat(first["published_at"]).isoformat() == "2026-01-02T00:00:00+00:00"
     for date in ("", "invalid"):
         job = discover(monkeypatch, host="portal.example", date=date)
         assert job["id"] == first["id"]
@@ -113,7 +142,7 @@ def test_approved_formats(tmp_path, count, experience, monkeypatch):
             "łódź",
             "ж",
         ):
-            assert word in body
+            assert word in " ".join(body.split())
         assert not any(word in body for word in ("gaps", "keywords", "?"))
         assert ("projetos" in body) == bool(count)
         for i in range(count):

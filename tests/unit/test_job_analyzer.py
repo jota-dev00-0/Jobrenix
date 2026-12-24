@@ -60,7 +60,7 @@ def test_prompt_injection_is_ignored_in_prompt_content() -> None:
     assert "Real role: Dev" in prompt
 
 
-def test_analysis_cached_until_description_changes() -> None:
+def test_analysis_cached_until_description_changes(job_client, monkeypatch, tmp_path) -> None:
     from domain.models import Job
     from services.job_analysis_store import get_or_analyze_job
 
@@ -84,6 +84,63 @@ def test_analysis_cached_until_description_changes() -> None:
     get_or_analyze_job(job, llm=llm)
     assert len(llm.prompts) == 2
 
+    from docx import Document
+
+    from infra.sources.base import JobSourceResult
+    from services import job_analysis_store, job_search
+    from tests.integration.test_full_flow import FakeSource
+
+    client, ws = job_client
+    params = {"workspace_id": ws}
+    doc = Document()
+    for line in ["Pessoa Exemplo", "demo@example.org", "Skills", "Python"]:
+        doc.add_paragraph(line)
+    path = tmp_path / "cv.docx"
+    doc.save(path)
+    profile = client.post(
+        "/api/profiles/import",
+        params=params,
+        files={
+            "file": (
+                "cv.docx",
+                path.read_bytes(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    pid = profile.json()["profile"]["id"]
+    assert client.post(f"/api/profiles/{pid}/confirm", params=params).is_success
+    provider = MockLLMProvider({"role": "Dev"})
+    monkeypatch.setattr(job_analysis_store, "build_llm", lambda **kw: provider)
+    listing = JobSourceResult(
+        source="tavily",
+        title="Dev",
+        source_url="https://example.org/job",
+        description="Requisitos: Python",
+    )
+    monkeypatch.setattr(job_search, "_build_sources", lambda *a, **kw: [FakeSource(listing)])
+
+    def discover():
+        return client.post("/api/jobs/discover", json={**params, "role": "Dev"}).json()["jobs"][0][
+            "id"
+        ]
+
+    jid = discover()
+    for skill, count in [("Python", 1), ("SQL", 2)]:
+        if count == 2:
+            listing.description = "Requisitos: SQL"
+            assert discover() == jid
+        for _ in range(2):
+            response = client.post("/api/jobs/analyze", params={**params, "job_id": jid})
+            assert response.json()["analysis"]["required_skills"] == [skill]
+        draft = client.post(
+            "/api/drafts/generate", json={**params, "profile_id": pid, "job_id": jid}
+        )
+        assert draft.is_success, draft.text
+        saved = client.get("/api/jobs/list", params=params).json()["jobs"][0]
+        assert saved["analysis_json"]["analysis"]["required_skills"] == [skill]
+        assert len(provider.prompts) == count and skill in provider.prompts[-1]
+
 
 def test_analysis_unavailable_no_fabrication() -> None:
     from unittest.mock import Mock
@@ -94,6 +151,8 @@ def test_analysis_unavailable_no_fabrication() -> None:
         result = analyze_job(text="Dev", llm=provider)
         assert not result.available and result.responsibilities == []
         assert result.message == "análise indisponível"
+        assert result.company == result.location == result.seniority == "não informado"
+        assert not result.required_skills and not result.nice_to_have and not result.evidence
 
 
 def test_extract_from_headings_without_llm() -> None:
@@ -106,15 +165,31 @@ def test_extract_from_headings_without_llm() -> None:
     assert result.required_skills == ["Python"]
     assert result.nice_to_have == ["SQL"]
     assert result.company == "não informado"
+    partial = analyze_job(text="## Requisitos\n- C#\n• F#")
+    assert partial.required_skills == ["C#", "F#"]
+    assert partial.responsibilities == []
 
 
 def test_llm_prompt_portuguese_with_excerpts() -> None:
     llm = MockLLMProvider({"role": "Dev"})
     analyze_job(text="Dev", llm=llm)
+    assert (
+        "Extraia somente responsabilidades, requisitos e diferenciais presentes no texto"
+        in llm.prompts[0]
+    )
+    assert "um trecho literal (source_excerpt) por item, na mesma ordem" in llm.prompts[0]
     assert "português" in llm.prompts[0] and "source_excerpt" in llm.prompts[0]
 
 
 def test_all_items_have_source_excerpt() -> None:
+    literal = analyze_job(
+        text="Requisitos: C#\nF#\nDiferenciais: C++\nResponsabilidades: Criar APIs"
+    )
+    assert literal.evidence == {
+        "required_skills": ["C#", "F#"],
+        "nice_to_have": ["C++"],
+        "responsibilities": ["Criar APIs"],
+    }
     llm = MockLLMProvider(
         {
             "role": "Dev",

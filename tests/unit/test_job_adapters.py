@@ -253,6 +253,12 @@ def test_jooble_partial_description() -> None:
         transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"jobs": [listing]})),
     )
     result = source.search(JobSearchQuery(role="Dev"))[0]
+    from api.routes_jobs import origin_phrase
+    from services.job_normalizer import normalize_job
+
+    job = normalize_job(result, workspace_id="w", job_id="j")
+    assert "descrição parcial" in origin_phrase(job.model_dump(mode="json"))
+    assert job.apply_url == listing["link"]
     assert result.raw_metadata["partial_description"] is True
     assert result.raw_metadata["apply_url"] == listing["link"] == str(result.source_url)
 
@@ -276,18 +282,22 @@ def test_serpapi_application_options():
     assert job.publisher == "Board" and job.apply_url == options[1]["link"]
 
 
-def test_radar_detail_on_demand():
+def test_radar_detail_on_demand(job_client, monkeypatch):
+    from api import routes_jobs
+    from services import job_search
+
     calls = []
 
     def handler(request):
         calls.append(request.url.path)
         if request.url.path.endswith("/11"):
-            return httpx.Response(200, json={"description": "Full"})
+            return httpx.Response(200, json={"description": "Requisitos: F#"})
         return httpx.Response(
             200,
             json={
                 "items": [
-                    {"id": i, "title": "Dev", "url": f"https://jobs.example/{i}"} for i in range(12)
+                    {"id": i, "title": f"Dev {i}", "url": f"https://jobs.example/{i}"}
+                    for i in range(12)
                 ]
             },
         )
@@ -295,12 +305,42 @@ def test_radar_detail_on_demand():
     source = RadarEmpregosSource(
         transport=httpx.MockTransport(handler), settings=Settings(radar_fetch_details=False)
     )
-    items = source.search(JobSearchQuery(role="Dev", limit=12))
-    assert source.detail(items[11].raw_metadata["radar_id"])["description"] == "Full"
+    client, ws = job_client
+    monkeypatch.setattr(job_search, "_build_sources", lambda *a, **kw: [source])
+    monkeypatch.setattr(routes_jobs, "RadarEmpregosSource", lambda: source)
+    items = client.post(
+        "/api/jobs/discover", json={"role": "Dev", "limit": 12, "workspace_id": ws}
+    ).json()["jobs"]
+    assert len(calls) == 1 and items[11]["raw_metadata"]["radar_id"] == 11
+    response = client.post(
+        "/api/jobs/analyze", params={"workspace_id": ws, "job_id": items[11]["id"]}
+    )
+    assert response.json()["analysis"]["required_skills"] == ["F#"]
+    assert calls[-1].endswith("/11")
     assert len(calls) == 2
 
 
-def test_radar_not_active_without_evidence():
+def test_radar_not_active_without_evidence(job_client, monkeypatch):
+    from datetime import UTC, datetime
+
+    from services import job_search
+    from tests.integration.test_full_flow import FakeSource
+
+    client, ws = job_client
+    recent = RadarEmpregosSource._map_result(
+        {
+            "title": "Dev",
+            "url": "https://jobs.example/1",
+            "published_at": datetime.now(UTC).isoformat(),
+        },
+        detail={},
+        query=JobSearchQuery(role="Dev"),
+    )
+    monkeypatch.setattr(job_search, "_build_sources", lambda *a, **kw: [FakeSource(recent)])
+    job = client.post("/api/jobs/discover", json={"role": "Dev", "workspace_id": ws}).json()[
+        "jobs"
+    ][0]
+    assert job["published_at"] and job["status"] == "unverified"
     result = RadarEmpregosSource._map_result(
         {"title": "Dev", "url": "https://jobs.example/1", "published_at": "bad"},
         detail={},
