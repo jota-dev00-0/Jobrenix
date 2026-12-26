@@ -47,6 +47,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["services"]
 addopts = "-q"
 asyncio_default_fixture_loop_scope = "function"
 markers = [

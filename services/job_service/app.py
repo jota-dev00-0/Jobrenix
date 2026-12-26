@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+import os
+from secrets import compare_digest
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+
+def create_app(*, api_key: str | None = None) -> FastAPI:
+    """Build the service without loading any Jobrenix application configuration."""
+    key = api_key if api_key is not None else os.environ.get("JOB_SERVICE_API_KEY", "")
+    if not key.strip():
+        raise RuntimeError("JOB_SERVICE_API_KEY is required")
+
+    app = FastAPI(title="Jobrenix Job Service", version="1.0.0", docs_url=None, redoc_url=None)
+
+    @app.middleware("http")
+    async def authenticate(request: Request, call_next):
+        if request.url.path != "/health":
+            headers = request.headers.getlist("authorization")
+            expected = f"Bearer {key}".encode()
+            if len(headers) != 1 or not compare_digest(headers[0].encode(), expected):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid service credential"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+        return await call_next(request)
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/v1/health")
+    def versioned_health():
+        return {"status": "ok", "api_version": "v1"}
+
+    return app
