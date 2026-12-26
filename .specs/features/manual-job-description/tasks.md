@@ -64,13 +64,13 @@ T6 -> T7
 ### T2: Criar persistência e migração de vagas
 
 **What**: Criar persistência e migração de vagas conforme o design aprovado.
-**Where**: `services/job_service/repository.py`
+**Where**: `services/job_service/repository.py`, `services/job_service/models.py`, `services/job_service/migrate.py`, `tests/job_service/conftest.py`, `tests/job_service/test_migration.py`, `.specs/run_test_gate.py`
 **Depends on**: T1
 **Requirement**: Fronteira do serviço independente
 
 **Done when**:
-- [ ] IDs e workspaces históricos preservados em migração repetida.
-- [ ] Testes de test_legacy_job_migration passam no gate correspondente.
+- [x] IDs e workspaces históricos preservados em migração repetida.
+- [x] Testes de test_legacy_job_migration passam no gate correspondente. Gate com 66 testes aprovados, mypy e Ruff aprovados.
 
 **Tests**: integration
 **Gate**: full

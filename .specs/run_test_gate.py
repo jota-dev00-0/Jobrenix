@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory(prefix="jobrenix-spec-") as workspace:
         **os.environ,
         "DATABASE_URL": url,
         "WORKSPACE_ROOT": workspace,
+        "JOB_SERVICE_DATABASE_URL": parsed._replace(path=f"/{name}_jobs").geturl(),
         "LLM_PROVIDER": "mock",
         "EMBEDDING_PROVIDER": "hash",
         "GROQ_API_KEY": "",
@@ -32,7 +33,8 @@ with tempfile.TemporaryDirectory(prefix="jobrenix-spec-") as workspace:
         "build": [
             [python, "-m", "pytest", "-q"],
             [python, "-m", "mypy"],
-            [python, "-m", "ruff", "check", "src", "tests"],
+            [python, "-m", "mypy", "services/job_service"],
+            [python, "-m", "ruff", "check", "src", "services/job_service", "tests"],
         ],
     }
     if mode not in commands:
