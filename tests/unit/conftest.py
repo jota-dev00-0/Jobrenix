@@ -24,6 +24,6 @@ def job_client(monkeypatch):
 
         monkeypatch.setitem(app.dependency_overrides, get_session, session)
         try:
-            yield TestClient(app), uuid4().hex
+            yield TestClient(app, base_url="http://localhost"), uuid4().hex
         finally:
             transaction.rollback()

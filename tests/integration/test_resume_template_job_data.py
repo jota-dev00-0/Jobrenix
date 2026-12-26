@@ -17,7 +17,7 @@ from tests.integration.test_db_health import test_legacy_job_backfill as legacy_
 from tests.integration.test_full_flow import FakeSource
 from tests.unit.test_exporters import pages, read_artifact, sample
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://localhost")
 
 
 def discover(monkeypatch, *, host="board.example", date=None, company="Acme", description=None):

@@ -9,7 +9,7 @@ from api.main import app
 from infra.sources.base import JobSearchQuery, JobSourceResult
 from services import job_search
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://localhost")
 
 
 class FakeSource:

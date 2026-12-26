@@ -2,12 +2,12 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://localhost")
 
 
 def test_profiles_import():
     response = client.post("/api/profiles/import", json={"file_path": "/tmp/test"})
-    assert response.status_code != 500
+    assert response.status_code == 422
 
 
 def test_jobs_analyze():

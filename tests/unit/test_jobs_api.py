@@ -55,7 +55,7 @@ def test_jobs_list_and_search(monkeypatch) -> None:
 
     monkeypatch.setattr(routes_jobs, "JobRepository", FakeJobRepo)
     app.dependency_overrides[get_session] = lambda: object()
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost")
 
     listed = client.get("/api/jobs/list")
     assert listed.status_code == 200
@@ -98,7 +98,7 @@ def test_jobs_discover_endpoint(monkeypatch) -> None:
     monkeypatch.setattr(routes_jobs, "ToolExecutionRepository", FakeToolRepo)
     monkeypatch.setattr(routes_jobs, "discover_jobs", fake_discover_jobs)
     app.dependency_overrides[get_session] = lambda: object()
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost")
 
     resp = client.post(
         "/api/jobs/discover",
@@ -127,7 +127,7 @@ def test_jobs_analyze_includes_job_id_and_published_at(monkeypatch) -> None:
     monkeypatch.setattr(FakeJobRepo, "get", lambda self, **kw: job)
     monkeypatch.setattr(FakeJobRepo, "upsert", lambda self, value: value, raising=False)
     app.dependency_overrides[get_session] = lambda: object()
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost")
 
     response = client.post("/api/jobs/analyze?job_id=j1")
     assert response.status_code == 200
