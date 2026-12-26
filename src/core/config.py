@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     workspace_root: Path = Field(default=Path(".workspace"))
     upload_max_mb: int = 10
     database_url: str = "postgresql+psycopg://career:career@localhost:5432/career_agent"
+    job_service_base_url: str = "http://127.0.0.1:8001"
+    job_service_api_key: str | None = None
+    job_service_timeout_seconds: float = 10.0
     llm_provider: str = "groq"
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"

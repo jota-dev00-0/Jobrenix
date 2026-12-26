@@ -94,13 +94,13 @@ T6 -> T7
 ### T4: Implementar cliente HTTP
 
 **What**: Implementar cliente HTTP conforme o design aprovado.
-**Where**: `src/infra/job_service_client.py`
+**Where**: `src/infra/job_service_client.py`, `src/core/config.py`, `tests/unit/test_job_service_client.py`
 **Depends on**: T3
 **Requirement**: Fronteira do serviço independente
 
 **Done when**:
-- [ ] Timeout e indisponibilidade retornam erro controlado.
-- [ ] Testes de test_job_service_client passam no gate correspondente.
+- [x] Timeout e indisponibilidade retornam erro controlado.
+- [x] Testes de test_job_service_client passam no gate correspondente. Gate com 122 testes aprovados, mypy e Ruff aprovados.
 
 **Tests**: unit
 **Gate**: quick
@@ -175,6 +175,6 @@ Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_d
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** user: "Reduza isso para apenas 5 links, seja mais economico o possivel". Amostra reduzida para cinco links. Testes direcionados por tarefa, suíte completa no encerramento.
 **Dispatched:** none
 **Walked:** pending execution
