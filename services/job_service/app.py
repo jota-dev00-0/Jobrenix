@@ -1,19 +1,47 @@
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 from secrets import compare_digest
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .manual import router
+from .repository import JobRepository
 
-def create_app(*, api_key: str | None = None) -> FastAPI:
+
+def create_app(*, api_key: str | None = None, repository: JobRepository | None = None) -> FastAPI:
     """Build the service without loading any Jobrenix application configuration."""
     key = api_key if api_key is not None else os.environ.get("JOB_SERVICE_API_KEY", "")
     if not key.strip():
         raise RuntimeError("JOB_SERVICE_API_KEY is required")
 
-    app = FastAPI(title="Jobrenix Job Service", version="1.0.0", docs_url=None, redoc_url=None)
+    owned_repository = repository is None
+    database_url = os.environ.get("JOB_SERVICE_DATABASE_URL")
+    if repository is None and database_url:
+        repository = JobRepository(database_url)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if repository is not None:
+            repository.initialize()
+        try:
+            yield
+        finally:
+            if owned_repository and repository is not None:
+                repository.close()
+
+    app = FastAPI(
+        lifespan=lifespan,
+        title="Jobrenix Job Service",
+        version="1.0.0",
+        docs_url=None,
+        redoc_url=None,
+    )
+
+    app.state.repository = repository
+    app.include_router(router)
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next):

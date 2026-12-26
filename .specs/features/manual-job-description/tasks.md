@@ -79,13 +79,13 @@ T6 -> T7
 ### T3: Implementar criação manual
 
 **What**: Implementar criação manual conforme o design aprovado.
-**Where**: `services/job_service/manual.py`
+**Where**: `services/job_service/manual.py`, `services/job_service/app.py`, `tests/job_service/test_manual.py`
 **Depends on**: T2
 **Requirement**: JOB-02, JOB-03, JOB-06
 
 **Done when**:
-- [ ] Validação, persistência e exclusão da busca testadas.
-- [ ] Testes de test_manual_job_lifecycle passam no gate correspondente.
+- [x] Validação, persistência e exclusão da busca testadas.
+- [x] Testes de test_manual_job_lifecycle passam no gate correspondente. Gate com 68 testes aprovados, mypy e Ruff aprovados.
 
 **Tests**: integration
 **Gate**: full
@@ -162,7 +162,7 @@ Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_d
 Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_routes`
 
 **C3** - IF texto, cargo ou empresa estiverem vazios THEN the system SHALL recusar o salvamento e identificar os campos ausentes. (JOB-03, AC 3)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_lifecycle`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_manual.py::test_manual_job_lifecycle`
 
 **C4** - WHEN o usuário solicita POST /jobs/match para uma vaga manual e um perfil confirmado THEN the system SHALL mostrar requisitos atendidos, lacunas e justificativas sem gerar currículo. (JOB-04, AC 4)
 Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
