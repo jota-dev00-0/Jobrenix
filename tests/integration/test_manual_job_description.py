@@ -13,7 +13,7 @@ from infra.job_service_client import JobServiceClient
 from infra.repositories.profile_repo import ProfileRepository
 
 
-def test_manual_job_routes(monkeypatch):
+def _setup_manual_job(monkeypatch):
     from api import routes_jobs
 
     repo = JobRepository(os.environ["JOB_SERVICE_DATABASE_URL"])
@@ -82,4 +82,26 @@ def test_manual_job_routes(monkeypatch):
         ).status_code
         == 404
     )
+    return public, workspace, identity, repo
+
+
+def test_manual_job_routes(monkeypatch):
+    _, _, _, repo = _setup_manual_job(monkeypatch)
+    repo.close()
+
+
+def test_remote_job_draft(monkeypatch):
+    public, workspace, identity, repo = _setup_manual_job(monkeypatch)
+    generated = public.post(
+        "/api/drafts/generate",
+        json={
+            "workspace_id": workspace,
+            "profile_id": "manual-profile",
+            "job_id": identity,
+        },
+    )
+    assert generated.status_code == 200, generated.text
+    assert generated.json()["job_id"] == identity
+    assert generated.json()["job_url"] is None
+    assert generated.json()["draft"]["content"]["target_role"] == "Dev"
     repo.close()

@@ -84,7 +84,7 @@ class Job(BaseModel):
     id: str
     workspace_id: str
     source: str
-    source_url: HttpUrl
+    source_url: HttpUrl | None = None
     collected_at: datetime
     title: str
     company: str | None = None

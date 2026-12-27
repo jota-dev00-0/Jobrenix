@@ -11,6 +11,7 @@ from domain.enums import ValidationStatus
 from domain.models import CandidateEvidence, CandidateProfile, Job, ResumeDraft
 from infra.db.models import DraftRecord
 from infra.embeddings.provider import build_embedding_provider
+from infra.job_service_client import JobServiceError, build_job_service_client
 from infra.llm.provider import LLMProvider, build_llm
 from infra.repositories.audit_repo import AuditRepository
 from infra.repositories.draft_repo import DraftRepository
@@ -90,7 +91,13 @@ def _ensure_profile(db, *, workspace_id: str, profile_id: str) -> CandidateProfi
 def _ensure_job(db, *, workspace_id: str, job_id: str) -> Job:
     job = JobRepository(db).get(workspace_id=workspace_id, job_id=job_id)
     if job is None:
-        raise NotFoundError("Job not found")
+        try:
+            remote = build_job_service_client().get(workspace_id=workspace_id, job_id=job_id)
+        except JobServiceError as exc:
+            raise DraftFlowError(str(exc.detail)) from exc
+        if remote is None:
+            raise NotFoundError("Job not found")
+        job = Job.model_validate(remote)
     return job
 
 
@@ -150,7 +157,7 @@ def generate_and_store_draft(
     profile = _ensure_profile(db, workspace_id=workspace_id, profile_id=profile_id)
     job = _ensure_job(db, workspace_id=workspace_id, job_id=job_id)
 
-    analysis = get_or_analyze_job(job, repo=JobRepository(db))
+    analysis = get_or_analyze_job(job, repo=JobRepository(db) if job.source != "manual" else None)
     evidence = _collect_evidence(
         db, profile=profile, job=job, analysis_requirements=analysis.required_skills
     )

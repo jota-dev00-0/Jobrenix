@@ -129,8 +129,8 @@ T6 -> T7
 **Requirement**: JOB-05
 
 **Done when**:
-- [ ] Rascunhos novos e históricos consultam IDs pelo cliente.
-- [ ] Testes de test_remote_job_draft passam no gate correspondente.
+- [x] Rascunhos novos e históricos consultam IDs pelo cliente.
+- [x] Testes de test_remote_job_draft passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full
