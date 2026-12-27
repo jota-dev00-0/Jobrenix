@@ -113,8 +113,8 @@ T5 -> T6
 **Requirement**: MATCH-04, MATCH-07, MATCH-08
 
 **Done when**:
-- [ ] Avaliação em lote sem chamada de IA por vaga.
-- [ ] Testes de test_match_contract passam no gate correspondente.
+- [x] Avaliação em lote sem chamada de IA por vaga.
+- [x] Testes de test_match_contract passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full

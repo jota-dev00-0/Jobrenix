@@ -54,6 +54,9 @@ class JobServiceClient:
         except (httpx.HTTPError, ValueError, AttributeError) as exc:
             raise JobServiceError(503, "Serviço de vagas indisponível. Tente novamente.") from exc
 
+    def match(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.request("POST", "/v1/jobs/match", json=payload)
+
     def create_manual(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self.request("POST", "/v1/jobs/manual", json=payload)
 

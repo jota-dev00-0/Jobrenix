@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .manual import router
+from .match_api import router as match_router
 from .repository import JobRepository
 
 
@@ -42,6 +43,7 @@ def create_app(*, api_key: str | None = None, repository: JobRepository | None =
 
     app.state.repository = repository
     app.include_router(router)
+    app.include_router(match_router)
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next):
