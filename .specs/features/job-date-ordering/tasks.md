@@ -84,8 +84,8 @@ T5 -> T6
 **Requirement**: DATE-04, DATE-05, DATE-06
 
 **Done when**:
-- [ ] Paginação e descartes respeitam capacidades das fontes.
-- [ ] Testes de test_search_date_filter passam no gate correspondente.
+- [x] Paginação e descartes respeitam capacidades das fontes.
+- [x] Testes de test_search_date_filter passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full

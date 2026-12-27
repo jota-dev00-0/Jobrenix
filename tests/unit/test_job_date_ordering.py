@@ -86,3 +86,49 @@ def test_stored_search_order():
         "old",
         "unknown",
     ]
+
+
+def test_search_date_filter():
+    from job_service.models import Job
+    from job_service.search import SearchPage, SearchSource, search_jobs
+
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+
+    def job(identity, published):
+        return Job(
+            id=identity,
+            workspace_id="one",
+            source="fake",
+            title="Dev",
+            dedupe_key=identity,
+            collected_at=now,
+            published_at=published,
+        )
+
+    calls = []
+    pages = [
+        SearchPage([job("old", now - timedelta(days=8))], True),
+        SearchPage([job("new", now - timedelta(days=2))], False),
+    ]
+
+    def fetch(page, days):
+        calls.append((page, days))
+        return pages[page - 1]
+
+    class Repository:
+        def save(self, item):
+            return item
+
+    result = search_jobs(
+        Repository(),
+        workspace_id="one",
+        sources=[
+            SearchSource("mock", fetch, supports_pagination=True, supports_time_range=False),
+        ],
+        limit=1,
+        days=7,
+        now=now,
+    )
+    assert [item["id"] for item in result["jobs"]] == ["new"]
+    assert result["discarded_by_date"] == 1
+    assert calls == [(1, None), (2, None)]
