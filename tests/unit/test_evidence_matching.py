@@ -11,3 +11,17 @@ def test_skill_boundaries():
     assert supports("JavaScript", "JS")
     assert not supports("JavaScript", "")
     assert not supports("C++", "C")
+
+
+def test_heading_requirements():
+    from job_service.requirements import extract_requirements
+
+    result = extract_requirements(
+        "Requisitos:\n- Python\n- SQL\nDiferenciais:\n- AWS\nBenefícios:\n- Plano de saúde"
+    )
+    assert result.required == ["Python", "SQL"]
+    assert result.preferred == ["AWS"]
+    assert result.available and result.message is None
+    empty = extract_requirements("Sobre a empresa: equipe de tecnologia")
+    assert empty.required == [] and empty.preferred == []
+    assert not empty.available and empty.message == "análise indisponível"

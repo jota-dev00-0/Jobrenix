@@ -68,8 +68,8 @@ T5 -> T6
 **Requirement**: MATCH-04, MATCH-05
 
 **Done when**:
-- [ ] Sem IA, extrair títulos ou informar indisponibilidade.
-- [ ] Testes de test_heading_requirements passam no gate correspondente.
+- [x] Sem IA, extrair títulos ou informar indisponibilidade.
+- [x] Testes de test_heading_requirements passam no gate correspondente.
 
 **Tests**: unit
 **Gate**: quick
