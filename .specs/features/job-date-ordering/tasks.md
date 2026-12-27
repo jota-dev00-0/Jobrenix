@@ -68,8 +68,8 @@ T5 -> T6
 **Requirement**: DATE-01, DATE-02, DATE-03, DATE-05, DATE-06, DATE-07
 
 **Done when**:
-- [ ] Corte de sete dias e ausência de data cobertos.
-- [ ] Testes de test_publication_cutoff passam no gate correspondente.
+- [x] Corte de sete dias e ausência de data cobertos.
+- [x] Testes de test_publication_cutoff passam no gate correspondente.
 
 **Tests**: unit
 **Gate**: quick
