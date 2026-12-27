@@ -22,7 +22,7 @@ Decisões de projeto (AD-NNN) e snapshot de handoff.
 
 ## Handoff snapshot
 
-- Special Package: specs aprovadas em 2026-12-26 com "specs aprovadas"; design do serviço independente aprovado com "aprovado". Quatro arquivos tasks.md aprovados pelo usuário em 2026-12-26 com "Aprovado, inicie a fase de implementação". Descrição manual implementada em sete tarefas com commits locais. Resolução de URL limitada a vagas indexadas. Matching e filtros de data parcialmente implementados.
+- Special Package: specs aprovadas em 2026-12-26 com "specs aprovadas"; design do serviço independente aprovado com "aprovado". Quatro arquivos tasks.md aprovados pelo usuário em 2026-12-26 com "Aprovado, inicie a fase de implementação". Serviço HTTP independente, descrição manual, busca delegada, filtros e ordenação de datas implementados com commits locais. Resolução de URL limitada a vagas indexadas. Matching por evidências implementado; validação comparativa com vagas ordenadas pelo usuário permanece pendente.
 - Segurança local P0 testada e registrada. Execução usa exclusivamente JOBRENIX_TEST_DATABASE_URL. Amostra de links cancelada pelo usuário. Referência ordenada de matching ainda pendente.
 
 

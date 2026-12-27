@@ -149,7 +149,7 @@ Proof: `python3 .specs/run_test_gate.py test tests/unit/test_evidence_matching.p
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_evidence_matching.py::test_skill_boundaries`
 
 **C4** - IF a análise não dispõe de Groq THEN the system SHALL extrair requisitos por títulos quando disponíveis ou informar análise indisponível. (MATCH-04, AC 4)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_evidence_matching.py::test_match_contract`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_matching.py::test_match_contract`
 
 **C5** - WHEN uma vaga tem requisitos obrigatórios e desejáveis THEN the system SHALL distingui-los no cruzamento. (MATCH-05, AC 5)
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_evidence_matching.py::test_heading_requirements`
@@ -158,13 +158,13 @@ Proof: `python3 .specs/run_test_gate.py test tests/unit/test_evidence_matching.p
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_evidence_matching.py::test_embedding_evidence`
 
 **C7** - WHEN a lista é pontuada THEN the system SHALL aplicar pesos de config/matching.yaml a tecnologias, cargo, senioridade e regime sem chamar IA por vaga. (MATCH-07, AC 7)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_evidence_matching.py::test_match_contract`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_matching.py::test_match_contract`
 
 **C8** - WHEN um cartão recebe pontuação THEN the system SHALL mostrar cobertura, requisitos atendidos e faltantes, sem apresentá-la como chance de contratação. (MATCH-08, AC 8)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_evidence_matching.py::test_match_card`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_match_card`
 
 **C9** - IF a descrição é parcial THEN the system SHALL mostrar comparação incompleta. (MATCH-09, AC 9)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_evidence_matching.py::test_match_card`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_match_card`
 
 ## Handoff
 

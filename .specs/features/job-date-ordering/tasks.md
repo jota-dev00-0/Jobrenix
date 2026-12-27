@@ -141,28 +141,28 @@ T5 -> T6
 Os seletores abaixo são nomes planejados de testes a criar junto de cada tarefa.
 
 **C1** - WHEN o usuário abre a busca THEN the system SHALL oferecer qualquer data, 24 horas, 3, 7, 14 e 30 dias com qualquer data como padrão. (DATE-01, AC 1)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_date_order_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_date_order_ui`
 
 **C2** - WHERE SerpAPI ou Jooble não oferecem filtro confirmado, the system SHALL filtrar pela data normalizada após a consulta. (DATE-02, AC 2)
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_publication_cutoff`
 
 **C3** - WHERE Tavily oferece filtro de período, the system SHALL aplicá-lo na consulta e conferir a data normalizada localmente. (DATE-03, AC 3)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_date_order_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_search_session.py::test_tavily_source_passes_period_and_normalizes_date`
 
 **C4** - WHEN o período é 7 dias THEN the system SHALL ocultar vagas com publicação conhecida anterior ao corte de 7 dias. (DATE-04, AC 4)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_search_date_filter`
+Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_search_date_filter`
 
 **C5** - IF a data não foi informada THEN the system SHALL manter a vaga visível com o rótulo data não informada, salvo quando o usuário optar por ocultá-la. (DATE-05, AC 5)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_search_date_filter`
+Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_search_date_filter`
 
 **C6** - WHEN a fonte retorna uma data relativa THEN the system SHALL usar a data normalizada para o filtro. (DATE-06, AC 6)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_search_date_filter`
+Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_normalized_dates tests/unit/test_job_date_ordering.py::test_search_date_filter`
 
 **C7** - WHEN o corte descarta resultados THEN the system SHALL informar a quantidade descartada e buscar páginas adicionais se a fonte permitir. (DATE-07, AC 7)
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_publication_cutoff`
 
 **C8** - WHEN o usuário troca a ordenação THEN the system SHALL reordenar os resultados atuais sem refazer a busca. (DATE-08, AC 8)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_date_order_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_date_order_ui`
 
 **C9** - WHEN existe perfil confirmado THEN the system SHALL ordenar por cobertura de evidências por padrão, usando a data como desempate. (DATE-09, AC 9)
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_stored_search_order`
@@ -174,10 +174,10 @@ Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.p
 Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_date_ordering.py::test_stored_search_order`
 
 **C12** - WHEN o usuário vê um cartão por relevância THEN the system SHALL mostrar o motivo da posição. (DATE-12, AC 12)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_date_order_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_date_order_ui`
 
 **C13** - The system SHALL mostrar apenas a busca atual na lista principal e oferecer o histórico separadamente. (DATE-13, AC 13)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_date_ordering.py::test_date_order_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_date_order_ui`
 
 ## Handoff
 
