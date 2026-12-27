@@ -130,3 +130,12 @@ def test_manual_job_ui():
     assert '"/jobs/manual"' in script
     assert '"/jobs/match"' in script
     assert '"/drafts/generate"' in script
+
+
+def test_match_card():
+    public = TestClient(app, base_url="http://localhost")
+    script = public.get("/ui/app.js").text
+    assert '"/jobs/match"' in script
+    assert "Cobertura de evidências" in script
+    assert 'list(panel, "Atendidos"' in script
+    assert 'list(panel, "Lacunas"' in script

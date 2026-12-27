@@ -128,8 +128,8 @@ T5 -> T6
 **Requirement**: MATCH-08, MATCH-09
 
 **Done when**:
-- [ ] Cartão mostra motivo e aviso de comparação incompleta.
-- [ ] Testes de test_match_card passam no gate correspondente.
+- [x] Cartão mostra cobertura, requisitos e aviso de comparação incompleta.
+- [x] Testes de test_match_card passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full

@@ -207,6 +207,19 @@ async function select(item, button) {
     const responsibilities = a.responsibilities?.filter(text =>
       text !== "Perform " + item.title + " responsibilities");
     list(panel, "Responsabilidades", responsibilities?.length ? responsibilities : ["Não informado"]);
+    if (profile?.confirmed) {
+      try {
+        const result = await api("/jobs/match", {job_id:item.id, profile_id:profile.id});
+        if (version !== analysisVersion) return;
+        const assessment = result.assessment;
+        add(panel, "p", `Cobertura de evidências ${Math.round(assessment.coverage * 100)}%`);
+        list(panel, "Atendidos", assessment.matched.map(entry => entry.requirement));
+        list(panel, "Lacunas", assessment.gaps.map(entry => entry.requirement));
+        if (assessment.message) add(panel, "p", assessment.message);
+      } catch (matchError) {
+        add(panel, "p", explain(matchError));
+      }
+    }
   } catch (error) {
     if (version === analysisVersion) status.textContent = explain(error);
   } finally {
