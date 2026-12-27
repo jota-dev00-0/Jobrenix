@@ -38,7 +38,8 @@ As fases são sequenciais. As funcionalidades de matching, links e datas depende
 ```
 T1 -> T2
 T2 -> T3
-T3 -> T4
+T2 -> T4
+T3 -> T5
 T4 -> T5
 T5 -> T6
 ```
@@ -94,12 +95,12 @@ T5 -> T6
 
 **What**: Ordenar busca armazenada conforme o design aprovado.
 **Where**: `services/job_service/order.py`
-**Depends on**: T3
+**Depends on**: T2
 **Requirement**: DATE-08, DATE-09, DATE-10, DATE-11, DATE-12, DATE-13
 
 **Done when**:
-- [ ] Relevância e desempate, publicação e coleta testados.
-- [ ] Testes de test_stored_search_order passam no gate correspondente.
+- [x] Relevância e desempate, publicação e coleta testados.
+- [x] Testes de test_stored_search_order passam no gate correspondente.
 
 **Tests**: unit
 **Gate**: quick
