@@ -98,7 +98,7 @@ A UI fica disponível em `http://localhost:8000/` (e assets em `/ui/`).
 
 ### Fluxo funcional (API)
 
-1. `POST /api/profiles/import` (upload PDF/DOCX ou `file_path`) extrai perfil, cria evidências e persiste uma versão não confirmada.
+1. `POST /api/profiles/import` (somente upload multipart do arquivo PDF/DOCX no campo `file`) extrai perfil, cria evidências e persiste uma versão não confirmada.
 2. `POST /api/profiles/{profile_id}/confirm` confirma o Master Resume usado na geração.
 3. `POST /api/jobs/discover` consulta as fontes configuradas, normaliza/dedup/upserta vagas e reporta status por fonte.
 4. `POST /api/drafts/generate` gera rascunho com a skill versionada, executa analyzer/matching/RAG e valida o conteúdo.
@@ -165,6 +165,10 @@ Documentados em `.specs/features/jobrenix-mvp/spec.md` (SC-001 a SC-007) e cober
 
 ---
 Projeto desenvolvido localmente, sem servidor remoto nem deploy SaaS no escopo do MVP.
+
+### Segurança da API local
+
+A interface é servida pela própria API. Use `http://localhost:8000` ou `http://127.0.0.1:8000`. A API aceita apenas esses hosts e rejeita requisições de alteração com Origin diferente da interface. Clientes locais sem Origin continuam suportados. A importação aceita somente upload multipart.
 
 ### Serviço independente de vagas
 

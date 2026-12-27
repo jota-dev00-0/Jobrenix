@@ -5,11 +5,11 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from core.config import load_settings
-from core.workspace import WorkspaceContext, enforce_workspace_path, resolve_workspace
+from core.workspace import WorkspaceContext, resolve_workspace
 from domain.enums import EvidenceSourceType
 from domain.models import CandidateEvidence
 from infra.db.session import get_session
@@ -88,79 +88,23 @@ def _build_evidence(
     return evidence
 
 
-async def _resolve_source_path(
-    *,
-    request: Request,
-    file: UploadFile | None,
-    file_path: str | None,
-) -> tuple[Path, str | None]:
-    workspace = _workspace()
-    if file is not None:
-        filename = Path(file.filename or "upload.bin").name
-        destination = workspace.uploads_dir / f"{uuid4().hex}_{filename}"
-        content = await file.read()
-        destination.write_bytes(content)
-        return destination, file.content_type
-
-    candidate = file_path
-    content_type = None
-    if candidate is None:
-        content_type_header = request.headers.get("content-type", "")
-        if "application/json" in content_type_header:
-            payload = await request.json()
-            if isinstance(payload, dict):
-                candidate = payload.get("file_path") or payload.get("path")
-                content_type = payload.get("content_type")
-        elif (
-            "multipart/form-data" in content_type_header
-            or "application/x-www-form-urlencoded" in content_type_header
-        ):
-            form = await request.form()
-            value = form.get("file_path") or form.get("path")
-            if isinstance(value, str):
-                candidate = value
-            upload = form.get("file")
-            if isinstance(upload, UploadFile):
-                filename = Path(upload.filename or "upload.bin").name
-                destination = workspace.uploads_dir / f"{uuid4().hex}_{filename}"
-                destination.write_bytes(await upload.read())
-                return destination, upload.content_type
-
-    if not candidate:
-        raise HTTPException(status_code=400, detail="file_path or file is required")
-
-    raw = Path(candidate).expanduser()
-    if raw.exists() and raw.is_file():
-        resolved = raw.resolve()
-        try:
-            enforce_workspace_path(workspace, resolved)
-            return resolved, content_type
-        except ValueError:
-            destination = workspace.uploads_dir / f"{uuid4().hex}_{resolved.name}"
-            destination.write_bytes(resolved.read_bytes())
-            return destination, content_type
-    if raw.is_absolute():
-        raise HTTPException(status_code=400, detail=f"File not found: {candidate}")
-    safe = enforce_workspace_path(workspace, raw)
-    if not safe.exists():
-        raise HTTPException(status_code=400, detail=f"File not found: {candidate}")
-    return safe, content_type
-
-
 @router.post("/import")
 async def import_profile_endpoint(
-    request: Request,
-    file: UploadFile | None = File(default=None),  # noqa: B008
-    file_path: str | None = None,
+    file: UploadFile = File(...),  # noqa: B008
     workspace_id: str = "default",
     profile_id: str | None = None,
     db: Session = Depends(get_session),  # noqa: B008
 ):
     workspace = _workspace()
     try:
-        source_path, content_type = await _resolve_source_path(
-            request=request, file=file, file_path=file_path
-        )
+        filename = Path(file.filename or "upload.bin").name
+        max_bytes = load_settings().upload_max_bytes
+        content = await file.read(max_bytes + 1)
+        if len(content) > max_bytes:
+            raise HTTPException(status_code=400, detail="File exceeds maximum upload size")
+        source_path = workspace.uploads_dir / f"{uuid4().hex}_{filename}"
+        source_path.write_bytes(content)
+        content_type = file.content_type
         imported = import_resume(
             workspace=workspace,
             source_path=source_path,

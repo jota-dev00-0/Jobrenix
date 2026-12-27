@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from core.config import load_settings
@@ -32,13 +33,14 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Jobrenix", version="0.1.0", lifespan=lifespan)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.middleware("http")
+async def require_local_origin(request: Request, call_next):
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        origins = request.headers.getlist("origin")
+        expected = f"{request.url.scheme}://{request.url.netloc}"
+        if origins and (len(origins) != 1 or origins[0].lower() != expected.lower()):
+            return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -48,6 +50,10 @@ async def no_cache_ui(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"], www_redirect=False
+)
 
 app.include_router(profiles_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
