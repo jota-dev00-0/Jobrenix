@@ -4,19 +4,19 @@
 
 ## Problem Statement
 
-O usuário pode fornecer um link para reaproveitar uma vaga indexada. A leitura externa depende de autorização e de teste com cinco links fornecidos pelo usuário.
+O usuário pode fornecer um link para reaproveitar uma vaga indexada. Links sem correspondência retornam um motivo e oferecem a entrada manual.
 
 ## Goals
 
 - [ ] Reaproveitar vagas indexadas e oferecer entrada de texto quando a leitura falhar.
-- [ ] Classificar a amostra antes de decidir sobre adaptadores e JobPosting.
+- [ ] Explicar a ausência de vaga indexada sem ler sites externos.
 
 ## Out of Scope
 
 | Feature | Reason |
 | --- | --- |
 | Coleta em sites bloqueados | Gupy, Indeed, LinkedIn e Glassdoor pedem texto até haver permissão clara. |
-| Login ou coleta em lote | A origem limita leitura a uma página solicitada sem contornar controles. |
+| Leitura externa, adaptadores e JobPosting | Usuário cancelou a etapa de amostragem com "Nao precisa, esquece essa etapa". |
 
 ## Assumptions & Open Questions
 
@@ -24,10 +24,10 @@ O usuário pode fornecer um link para reaproveitar uma vaga indexada. A leitura 
 | --- | --- | --- | --- |
 | Histórico | Guardar vagas avulsas fora da lista de busca | user: "Guardar fora da lista de busca (recomendado)" | y |
 | Gupy e Indeed | Pedir texto até haver permissão clara | user: "Pedir texto até haver permissão clara (recomendado)" | y |
-| Amostra de links | Usar cinco links fornecidos pelo usuário | user: "Reduza isso para apenas 5 links, seja mais economico o possivel" | y |
+| Amostra de links | Cancelada | user: "Nao precisa, esquece essa etapa" | y |
 | Referência de matching | Usar vagas ordenadas pelo usuário | user: "Vou fornecer vagas ordenadas para referência" | y |
 
-**Open questions:** none — decisões registradas; amostras de referência ainda serão fornecidas.
+**Open questions:** none.
 
 ## User Stories
 
@@ -43,28 +43,11 @@ O usuário pode fornecer um link para reaproveitar uma vaga indexada. A leitura 
 2. IF o domínio está bloqueado THEN the system SHALL pedir o texto com o motivo na mesma tela.
 3. IF a leitura não retorna dados THEN the system SHALL oferecer o campo de descrição com o motivo.
 4. WHEN uma prévia é retornada THEN the system SHALL permitir corrigir cargo, empresa e descrição antes de salvar.
-5. The system SHALL classificar cada um dos cinco links fornecidos como lido, bloqueado ou sem dados.
+
 
 ---
 
-### P1: Leitura condicionada
-
-**User Story**: Como candidato, quero ler páginas públicas permitidas quando a amostra justificar a integração.
-
-**Why P1**: Necessário para o fluxo descrito no documento de origem.
-
-**Acceptance Criteria**
-
-1. WHEN a leitura pública é autorizada e habilitada após a avaliação da amostra THEN the system SHALL tentar a API pública da plataforma antes de JobPosting.
-2. IF a URL ou um redirecionamento aponta para endereço local ou de rede interna THEN the system SHALL recusar a leitura.
-3. IF a URL não usa https THEN the system SHALL recusar a leitura.
-4. The system SHALL limitar tempo, tamanho, tipo de conteúdo e número de redirecionamentos da resposta.
-5. The system SHALL tratar o texto externo como dado não confiável e limitar seu tamanho antes de enviá-lo à IA.
-6. The system SHALL impedir o envio de currículo ou dados pessoais ao site da vaga.
-
----
-
-**Independent Test**: Após a proteção local e com a amostra fornecida, registrar os resultados dos cinco links; testar bloqueios e redirecionamentos com respostas simuladas.
+**Independent Test**: Resolver URL indexada sem salvar e oferecer descrição manual com motivo para URL ausente ou bloqueada.
 
 ## Requirement Traceability
 
@@ -74,15 +57,8 @@ O usuário pode fornecer um link para reaproveitar uma vaga indexada. A leitura 
 | URL-02 | P1 | Specify | Pending |
 | URL-03 | P1 | Specify | Pending |
 | URL-04 | P1 | Specify | Pending |
-| URL-05 | P1 | Specify | Pending |
-| URL-06 | P1 | Specify | Pending |
-| URL-07 | P1 | Specify | Pending |
-| URL-08 | P1 | Specify | Pending |
-| URL-09 | P1 | Specify | Pending |
-| URL-10 | P1 | Specify | Pending |
-| URL-11 | P1 | Specify | Pending |
 
-Coverage: 11 total, 0 mapped to tasks, 11 pending.
+Coverage: 4 total, 0 mapped to tasks, 4 pending.
 
 ## Sources
 
@@ -91,8 +67,8 @@ Coverage: 11 total, 0 mapped to tasks, 11 pending.
 ## Success Criteria
 
 - [ ] Reaproveitar vagas indexadas e oferecer entrada de texto quando a leitura falhar.
-- [ ] Classificar a amostra antes de decidir sobre adaptadores e JobPosting.
+- [ ] Explicar a ausência de vaga indexada sem ler sites externos.
 
 ## Differences from the source
 
-A amostra do documento original foi reduzida de dez para cinco links por AD-010.
+A leitura externa e a classificação da amostra foram retiradas por decisão do usuário: "Nao precisa, esquece essa etapa" (AD-011).

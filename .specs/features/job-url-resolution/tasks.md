@@ -38,9 +38,6 @@ As fases são sequenciais. As funcionalidades de matching, links e datas depende
 ```
 T1 -> T2
 T2 -> T3
-T3 -> T4
-T4 -> T5
-T5 -> T6
 ```
 
 ## Task Breakdown
@@ -60,71 +57,26 @@ T5 -> T6
 **Gate**: full
 **Commit**: feat(job-url-resolution): consultar vaga indexada por url
 
-### T2: Validar destino de rede
-
-**What**: Validar destino de rede conforme o design aprovado.
-**Where**: `services/job_service/url_policy.py`
-**Depends on**: T1
-**Requirement**: URL-06, URL-07
-
-**Done when**:
-- [ ] HTTPS e destinos públicos validados em cada conexão e salto.
-- [ ] Testes de test_url_network_policy passam no gate correspondente.
-
-**Tests**: unit
-**Gate**: quick
-**Commit**: feat(job-url-resolution): validar destino de rede
-
-### T3: Aplicar limites de leitura
-
-**What**: Aplicar limites de leitura conforme o design aprovado.
-**Where**: `services/job_service/url_reader.py`
-**Depends on**: T2
-**Requirement**: URL-08, URL-09, URL-10, URL-11
-
-**Done when**:
-- [ ] Limites, bloqueios e dados não confiáveis cobertos.
-- [ ] Testes de test_bounded_url_reader passam no gate correspondente.
-
-**Tests**: unit
-**Gate**: quick
-**Commit**: feat(job-url-resolution): aplicar limites de leitura
-
-### T4: Extrair JobPosting permitido
-
-**What**: Extrair JobPosting permitido conforme o design aprovado.
-**Where**: `services/job_service/jobposting.py`
-**Depends on**: T3
-**Requirement**: URL-03, URL-06
-
-**Done when**:
-- [ ] Prévia de página permitida e ausência de dados testadas.
-- [ ] Testes de test_jobposting_preview passam no gate correspondente.
-
-**Tests**: unit
-**Gate**: quick
-**Commit**: feat(job-url-resolution): extrair jobposting permitido
-
-### T5: Expor resolução sem salvar
+### T2: Expor resolução sem salvar
 
 **What**: Expor resolução sem salvar conforme o design aprovado.
 **Where**: `services/job_service/resolve_api.py`
-**Depends on**: T4
-**Requirement**: URL-02, URL-03, URL-04, URL-05
+**Depends on**: T1
+**Requirement**: URL-01, URL-02, URL-03, URL-04
 
 **Done when**:
-- [ ] Motivos e classificação da amostra retornados sem persistência.
-- [ ] Testes de test_resolve_url_contract passam no gate correspondente.
+- [x] Motivos e prévia indexada retornados sem persistência.
+- [x] Testes de test_resolve_url_contract passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full
 **Commit**: feat(job-url-resolution): expor resolução sem salvar
 
-### T6: Integrar prévia à tela
+### T3: Integrar prévia à tela
 
 **What**: Integrar prévia à tela conforme o design aprovado.
 **Where**: `ui/app.js`
-**Depends on**: T5
+**Depends on**: T2
 **Requirement**: URL-02, URL-03, URL-04
 
 **Done when**:
@@ -151,29 +103,8 @@ Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_reso
 **C4** - WHEN uma prévia é retornada THEN the system SHALL permitir corrigir cargo, empresa e descrição antes de salvar. (URL-04, AC 4)
 Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_url_resolution_ui`
 
-**C5** - The system SHALL classificar cada um dos cinco links fornecidos como lido, bloqueado ou sem dados. (URL-05, AC 5)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_resolve_url_contract`
-
-**C6** - WHEN a leitura pública é autorizada e habilitada após a avaliação da amostra THEN the system SHALL tentar a API pública da plataforma antes de JobPosting. (URL-06, AC 1)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_jobposting_preview`
-
-**C7** - IF a URL ou um redirecionamento aponta para endereço local ou de rede interna THEN the system SHALL recusar a leitura. (URL-07, AC 2)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_url_network_policy`
-
-**C8** - IF a URL não usa https THEN the system SHALL recusar a leitura. (URL-08, AC 3)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_bounded_url_reader`
-
-**C9** - The system SHALL limitar tempo, tamanho, tipo de conteúdo e número de redirecionamentos da resposta. (URL-09, AC 4)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_bounded_url_reader`
-
-**C10** - The system SHALL tratar o texto externo como dado não confiável e limitar seu tamanho antes de enviá-lo à IA. (URL-10, AC 5)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_bounded_url_reader`
-
-**C11** - The system SHALL impedir o envio de currículo ou dados pessoais ao site da vaga. (URL-11, AC 6)
-Proof: `python3 .specs/run_test_gate.py test tests/unit/test_job_url_resolution.py::test_bounded_url_reader`
-
 ## Handoff
 
-**Settled mid-build:** user: "Reduza isso para apenas 5 links, seja mais economico o possivel". Amostra reduzida para cinco links. Testes direcionados por tarefa, suíte completa no encerramento.
+**Settled mid-build:** user: "Nao precisa, esquece essa etapa". Leitura externa e amostra canceladas. Escopo restante: URL indexada e fallback manual.
 **Dispatched:** none
 **Walked:** pending execution

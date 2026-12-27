@@ -262,3 +262,16 @@ def history_jobs_endpoint(workspace_id: str = "default"):
         return {"jobs": [_card(job) for job in jobs]}
     except JobServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+class ResolveUrlRequest(BaseModel):
+    workspace_id: str = "default"
+    url: str
+
+
+@router.post("/resolve-url")
+def resolve_url_endpoint(request: ResolveUrlRequest):
+    try:
+        return build_job_service_client().resolve_url(request.model_dump(mode="json"))
+    except JobServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
