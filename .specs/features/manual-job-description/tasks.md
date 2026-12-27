@@ -114,8 +114,8 @@ T6 -> T7
 **Requirement**: JOB-02, JOB-04, JOB-06
 
 **Done when**:
-- [ ] Rotas públicas delegam ao serviço e isolam workspace.
-- [ ] Testes de test_manual_job_routes passam no gate correspondente.
+- [x] Rotas públicas delegam ao serviço e isolam workspace.
+- [x] Testes de test_manual_job_routes passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full

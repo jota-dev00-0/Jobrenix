@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from domain.models import Job
 from infra.db.session import get_session
+from infra.job_service_client import JobServiceError, build_job_service_client
 from infra.repositories.job_repo import JobRepository
+from infra.repositories.profile_repo import ProfileRepository
 from infra.repositories.tool_execution_repo import ToolExecutionRepository
 from infra.sources.radar import RadarEmpregosSource
 from services.job_analysis_store import get_or_analyze_job
@@ -82,6 +84,18 @@ def _job_url(job: Job) -> str | None:
 
 def job_reference(db, *, workspace_id: str, job_id: str) -> dict[str, object]:
     job = JobRepository(db).get(job_id=job_id, workspace_id=workspace_id)
+    if job is None:
+        try:
+            remote = build_job_service_client().get(workspace_id=workspace_id, job_id=job_id)
+        except JobServiceError:
+            remote = None
+        if remote:
+            return {
+                "job_id": job_id,
+                "job_url": remote.get("source_url"),
+                "published_at": remote.get("published_at"),
+            }
+
     if job is None:
         return {"job_id": job_id, "job_url": None, "published_at": None}
     return {
@@ -191,3 +205,60 @@ def analyze_job_endpoint(
             job.description = description.strip()
     result = get_or_analyze_job(job, repo=repo)
     return {"analysis": result, **job_reference(db, workspace_id=workspace_id, job_id=job_id)}
+
+
+class ManualJobRequest(BaseModel):
+    workspace_id: str = "default"
+    title: str
+    company: str
+    description: str
+    source_url: str | None = None
+
+
+@router.post("/manual", status_code=201)
+def create_manual_endpoint(request: ManualJobRequest):
+    try:
+        return build_job_service_client().create_manual(request.model_dump(mode="json"))
+    except JobServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+class MatchJobRequest(BaseModel):
+    workspace_id: str = "default"
+    job_id: str
+    profile_id: str
+
+
+@router.post("/match")
+def match_job_endpoint(request: MatchJobRequest, db: Session = Depends(get_session)):  # noqa: B008
+    profile = ProfileRepository(db).get_latest(
+        workspace_id=request.workspace_id, profile_id=request.profile_id
+    )
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    if not profile.confirmed:
+        raise HTTPException(422, "Profile must be confirmed")
+    claims = profile.skills + profile.soft_skills
+    claims.extend(e.role for e in profile.experiences)
+    claims.extend(a for e in profile.experiences for a in e.achievements)
+    claims.extend(p.description or "" for p in profile.projects)
+    claims.extend(t for p in profile.projects for t in p.technologies)
+    try:
+        return build_job_service_client().match(
+            {
+                "workspace_id": request.workspace_id,
+                "job_id": request.job_id,
+                "evidence": [claim for claim in claims if claim],
+            }
+        )
+    except JobServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.get("/history")
+def history_jobs_endpoint(workspace_id: str = "default"):
+    try:
+        jobs = build_job_service_client().list_jobs(workspace_id=workspace_id, history=True)
+        return {"jobs": [_card(job) for job in jobs]}
+    except JobServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
