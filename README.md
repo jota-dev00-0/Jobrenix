@@ -175,7 +175,7 @@ A interface é servida pela própria API. Use `http://localhost:8000` ou `http:/
 Defina `JOB_SERVICE_API_KEY` com uma chave aleatória e
 `JOB_SERVICE_DATABASE_PASSWORD` com uma senha própria. A API local do Jobrenix
 usa a mesma `JOB_SERVICE_API_KEY` e `JOB_SERVICE_BASE_URL=http://127.0.0.1:8001`.
-Inicie o serviço e seu banco dedicado com `docker compose up -d job-service`.
+Inicie o serviço e seu banco dedicado com `docker compose --profile jobs up -d job-service`.
 O serviço usa a porta local 8001 e guarda as vagas no banco `job_service`.
 
 Para copiar vagas existentes, execute explicitamente
