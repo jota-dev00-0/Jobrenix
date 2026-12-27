@@ -36,3 +36,28 @@ def test_embedding_evidence():
     )
     assert result.matched and result.reason == "criei interfaces de programação"
     assert not match_evidence("Docker", ["Python"], similarity=lambda a, b: 0.2).matched
+
+
+def test_evidence_coverage(tmp_path):
+    from job_service.requirements import Requirements
+    from job_service.scoring import score_job
+
+    config = tmp_path / "matching.yaml"
+    config.write_text(
+        "weights:\n  required_skill: 4\n  nice_to_have: 1\n  role: 2\n  seniority: 1\n  work_model: 1\n"
+    )
+    score = score_job(
+        Requirements(required=["Java"], preferred=["Docker"], available=True),
+        ["Java", "Desenvolvedor backend"],
+        role="Desenvolvedor backend",
+        seniority="sênior",
+        work_model="remoto",
+        partial=True,
+        config_path=config,
+    )
+    assert score["coverage"] == 0.6667
+    assert [item["requirement"] for item in score["matched"]] == ["Java", "Desenvolvedor backend"]
+    assert [item["requirement"] for item in score["gaps"]] == ["Docker", "sênior", "remoto"]
+    assert len(score["justifications"]) == 5
+    assert score["message"] == "comparação incompleta"
+    assert score["score_label"] == "Cobertura de evidências"

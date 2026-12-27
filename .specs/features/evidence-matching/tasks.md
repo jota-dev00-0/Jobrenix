@@ -98,8 +98,8 @@ T5 -> T6
 **Requirement**: MATCH-07, MATCH-08, MATCH-09
 
 **Done when**:
-- [ ] Pesos configuráveis, justificativas e descrição parcial testados.
-- [ ] Testes de test_evidence_coverage passam no gate correspondente.
+- [x] Pesos configuráveis, justificativas e descrição parcial testados.
+- [x] Testes de test_evidence_coverage passam no gate correspondente.
 
 **Tests**: unit
 **Gate**: quick
