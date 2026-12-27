@@ -97,6 +97,7 @@ def _ensure_job(db, *, workspace_id: str, job_id: str) -> Job:
             raise DraftFlowError(str(exc.detail)) from exc
         if remote is None:
             raise NotFoundError("Job not found")
+        remote["raw_metadata"] = {**remote.get("raw_metadata", {}), "job_service": True}
         job = Job.model_validate(remote)
     return job
 
@@ -157,7 +158,9 @@ def generate_and_store_draft(
     profile = _ensure_profile(db, workspace_id=workspace_id, profile_id=profile_id)
     job = _ensure_job(db, workspace_id=workspace_id, job_id=job_id)
 
-    analysis = get_or_analyze_job(job, repo=JobRepository(db) if job.source != "manual" else None)
+    analysis = get_or_analyze_job(
+        job, repo=JobRepository(db) if not job.raw_metadata.get("job_service") else None
+    )
     evidence = _collect_evidence(
         db, profile=profile, job=job, analysis_requirements=analysis.required_skills
     )

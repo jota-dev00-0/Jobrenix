@@ -11,6 +11,7 @@ from .manual import router
 from .match_api import router as match_router
 from .repository import JobRepository
 from .resolve_api import router as resolve_router
+from .search_api import router as search_router
 
 
 def create_app(*, api_key: str | None = None, repository: JobRepository | None = None) -> FastAPI:
@@ -43,9 +44,11 @@ def create_app(*, api_key: str | None = None, repository: JobRepository | None =
     )
 
     app.state.repository = repository
+    app.state.search_sessions = {}
     app.include_router(router)
     app.include_router(match_router)
     app.include_router(resolve_router)
+    app.include_router(search_router)
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next):

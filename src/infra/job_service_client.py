@@ -54,6 +54,23 @@ class JobServiceClient:
         except (httpx.HTTPError, ValueError, AttributeError) as exc:
             raise JobServiceError(503, "Serviço de vagas indisponível. Tente novamente.") from exc
 
+    def analyze(self, *, workspace_id: str, job_id: str) -> dict[str, Any]:
+        return self.request(
+            "GET",
+            f"/v1/jobs/{quote(job_id, safe='')}/analysis",
+            params={"workspace_id": workspace_id},
+        )
+
+    def discover(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.request("POST", "/v1/jobs/discover", json=payload)
+
+    def reorder(self, *, workspace_id: str, search_id: str, mode: str) -> dict[str, Any]:
+        return self.request(
+            "GET",
+            f"/v1/jobs/search-session/{quote(search_id, safe='')}",
+            params={"workspace_id": workspace_id, "mode": mode},
+        )
+
     def resolve_url(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self.request("POST", "/v1/jobs/resolve-url", json=payload)
 

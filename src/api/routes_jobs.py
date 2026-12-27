@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from core.config import load_settings
 from domain.models import Job
 from infra.db.session import get_session
 from infra.job_service_client import JobServiceError, build_job_service_client
@@ -127,6 +128,9 @@ class DiscoverJobsRequest(BaseModel):
     limit: int = Field(default=10, ge=1, le=50)
     workspace_id: str = "default"
     sources: list[str] | None = None
+    profile_id: str | None = None
+    days: int | None = None
+    hide_unknown: bool = False
 
 
 @router.get("/list")
@@ -135,9 +139,17 @@ def list_jobs_endpoint(
     status: str | None = None,
     db: Session = Depends(get_session),  # noqa: B008
 ):
+    if load_settings().job_service_api_key:
+        try:
+            remote_jobs = build_job_service_client().list_jobs(workspace_id=workspace_id)
+        except JobServiceError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from exc
+        if status:
+            remote_jobs = [job for job in remote_jobs if job.get("status") == status]
+        return {"jobs": [_card(job) for job in remote_jobs]}
     repo = JobRepository(db)
-    jobs = repo.list_jobs(workspace_id=workspace_id, status=status)
-    return {"jobs": [_card(job.model_dump(mode="json")) for job in jobs]}
+    stored_jobs = repo.list_jobs(workspace_id=workspace_id, status=status)
+    return {"jobs": [_card(job.model_dump(mode="json")) for job in stored_jobs]}
 
 
 @router.get("/search")
@@ -147,16 +159,29 @@ def search_jobs_endpoint(
     workspace_id: str = "default",
     db: Session = Depends(get_session),  # noqa: B008
 ):
+    if load_settings().job_service_api_key:
+        try:
+            remote_jobs = build_job_service_client().list_jobs(workspace_id=workspace_id)
+        except JobServiceError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from exc
+        remote_filtered = []
+        for job in remote_jobs:
+            if title and title.lower() not in (job.get("title") or "").lower():
+                continue
+            if location and location.lower() not in (job.get("location") or "").lower():
+                continue
+            remote_filtered.append(_card(job))
+        return {"jobs": remote_filtered}
     repo = JobRepository(db)
-    jobs = repo.list_jobs(workspace_id=workspace_id)
+    stored_jobs = repo.list_jobs(workspace_id=workspace_id)
     filtered = []
-    for job in jobs:
-        if title and title.lower() not in (job.title or "").lower():
+    for stored_job in stored_jobs:
+        if title and title.lower() not in (stored_job.title or "").lower():
             continue
-        if location and location.lower() not in (job.location or "").lower():
+        if location and location.lower() not in (stored_job.location or "").lower():
             continue
-        filtered.append(job)
-    return {"jobs": [_card(job.model_dump(mode="json")) for job in filtered]}
+        filtered.append(stored_job)
+    return {"jobs": [_card(item.model_dump(mode="json")) for item in filtered]}
 
 
 @router.post("/discover")
@@ -164,6 +189,24 @@ def discover_jobs_endpoint(
     request: DiscoverJobsRequest,
     db: Session = Depends(get_session),  # noqa: B008
 ):
+    if load_settings().job_service_api_key:
+        evidence = []
+        if request.profile_id:
+            profile = ProfileRepository(db).get_latest(
+                workspace_id=request.workspace_id, profile_id=request.profile_id
+            )
+            if profile and profile.confirmed:
+                evidence = profile.skills + [e.role for e in profile.experiences]
+        try:
+            result = build_job_service_client().discover(
+                {
+                    **request.model_dump(mode="json"),
+                    "evidence": evidence,
+                }
+            )
+        except JobServiceError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from exc
+        return {**result, "jobs": [_card(item) for item in result["jobs"]]}
     job_repo = JobRepository(db)
     tool_repo = ToolExecutionRepository(db)
     result = discover_jobs(
@@ -190,6 +233,11 @@ def analyze_job_endpoint(
     workspace_id: str = "default",
     db: Session = Depends(get_session),  # noqa: B008
 ):
+    if load_settings().job_service_api_key:
+        try:
+            return build_job_service_client().analyze(workspace_id=workspace_id, job_id=job_id)
+        except JobServiceError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from exc
     repo = JobRepository(db)
     job = repo.get(job_id=job_id, workspace_id=workspace_id)
     if not job:
@@ -273,5 +321,16 @@ class ResolveUrlRequest(BaseModel):
 def resolve_url_endpoint(request: ResolveUrlRequest):
     try:
         return build_job_service_client().resolve_url(request.model_dump(mode="json"))
+    except JobServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.get("/search-session/{search_id}")
+def reorder_search_endpoint(search_id: str, workspace_id: str = "default", mode: str = "relevance"):
+    try:
+        result = build_job_service_client().reorder(
+            workspace_id=workspace_id, search_id=search_id, mode=mode
+        )
+        return {**result, "jobs": [_card(item) for item in result["jobs"]]}
     except JobServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

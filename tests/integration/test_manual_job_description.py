@@ -105,9 +105,13 @@ def test_remote_job_draft(monkeypatch):
     assert generated.json()["job_url"] is None
     assert generated.json()["draft"]["content"]["target_role"] == "Dev"
     assert generated.json()["validation"]["ok"] is True
-    approved = public.post("/api/applications/approve", json={
-        "workspace_id": workspace, "draft_id": generated.json()["draft_id"],
-    })
+    approved = public.post(
+        "/api/applications/approve",
+        json={
+            "workspace_id": workspace,
+            "draft_id": generated.json()["draft_id"],
+        },
+    )
     assert approved.status_code == 200, approved.text
     assert approved.json()["job_id"] == identity
     assert {item["format"] for item in approved.json()["exports"]} == {"md", "pdf", "docx"}
@@ -139,3 +143,86 @@ def test_match_card():
     assert "Cobertura de evidências" in script
     assert 'list(panel, "Atendidos"' in script
     assert 'list(panel, "Lacunas"' in script
+
+
+def test_remote_discovery_and_reorder(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from job_service import search_api
+    from job_service.models import Job
+    from job_service.search import SearchPage, SearchSource
+
+    from api import routes_jobs
+
+    public, workspace, _, repo = _setup_manual_job(monkeypatch)
+    monkeypatch.setattr(
+        routes_jobs,
+        "load_settings",
+        lambda: type(
+            "Settings",
+            (),
+            {
+                "job_service_api_key": "test-key",
+            },
+        )(),
+    )
+    now = datetime.now(UTC)
+    calls = []
+
+    def fetch(page, days):
+        calls.append(page)
+        return SearchPage(
+            [
+                Job(
+                    id="search-one",
+                    workspace_id=workspace,
+                    source="fake",
+                    title="Backend",
+                    dedupe_key="search-one",
+                    collected_at=now,
+                    published_at=now - timedelta(days=2),
+                    description="Requisitos: Java",
+                    source_url="https://example.org/search-one",
+                ),
+            ]
+        )
+
+    monkeypatch.setattr(search_api, "build_sources", lambda **kwargs: [SearchSource("fake", fetch)])
+    found = public.post(
+        "/api/jobs/discover",
+        json={
+            "workspace_id": workspace,
+            "profile_id": "manual-profile",
+            "role": "Backend",
+            "days": 7,
+        },
+    )
+    assert found.status_code == 200, found.text
+    payload = found.json()
+    assert [job["id"] for job in payload["jobs"]] == ["search-one"]
+    assert payload["jobs"][0]["published_at"] is not None
+    assert payload["total_persisted"] == 1
+    analyzed = public.post("/api/jobs/analyze", params={
+        "workspace_id": workspace, "job_id": "search-one",
+    })
+    assert analyzed.status_code == 200, analyzed.text
+    assert analyzed.json()["analysis"]["required_skills"] == ["Java"]
+    generated = public.post("/api/drafts/generate", json={
+        "workspace_id": workspace, "profile_id": "manual-profile",
+        "job_id": "search-one",
+    })
+    assert generated.status_code == 200, generated.text
+    assert generated.json()["job_id"] == "search-one"
+    reordered = public.get(
+        f"/api/jobs/search-session/{payload['search_id']}",
+        params={
+            "workspace_id": workspace,
+            "mode": "collected",
+        },
+    )
+    assert reordered.status_code == 200
+    assert [job["id"] for job in reordered.json()["jobs"]] == ["search-one"]
+    assert calls == [1]
+    listed = public.get("/api/jobs/list", params={"workspace_id": workspace})
+    assert [job["id"] for job in listed.json()["jobs"]] == ["search-one"]
+    repo.close()

@@ -114,8 +114,8 @@ T5 -> T6
 **Requirement**: DATE-08, DATE-13
 
 **Done when**:
-- [ ] Ordenação reutiliza busca sem chamadas externas.
-- [ ] Testes de test_search_session_order passam no gate correspondente.
+- [x] Ordenação reutiliza busca sem chamadas externas.
+- [x] Testes de test_search_session_order passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full
