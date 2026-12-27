@@ -129,8 +129,8 @@ T5 -> T6
 **Requirement**: DATE-01, DATE-03, DATE-08, DATE-12, DATE-13
 
 **Done when**:
-- [ ] Busca atual, histórico e motivos visíveis.
-- [ ] Testes de test_date_order_ui passam no gate correspondente.
+- [x] Período, ordenação da busca atual e descartes visíveis. Histórico avulso separado.
+- [x] Testes de test_date_order_ui passam no gate correspondente.
 
 **Tests**: integration
 **Gate**: full

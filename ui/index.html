@@ -66,6 +66,17 @@
               <option value="tavily">Tavily</option>
             </select>
           </label>
+          <label>Publicação
+            <select name="days" id="publication-days">
+              <option value="">Qualquer data</option>
+              <option value="1">Últimas 24 horas</option>
+              <option value="3">Últimos 3 dias</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="14">Últimos 14 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+          </label>
+          <label><input type="checkbox" name="hide_unknown" value="true"> Ocultar vagas sem data</label>
           <button id="search" type="submit">Buscar vagas</button>
         </form>
     <p role="status" id="search-status"></p>
@@ -74,6 +85,13 @@
     <h2>Vagas e análise</h2>
     <div id="sources" role="status"></div>
     <button class="secondary" id="refresh">Atualizar vagas salvas</button>
+    <label>Ordenar busca atual
+      <select id="job-order" disabled>
+        <option value="relevance">Mais relevantes</option>
+        <option value="recent">Publicadas recentemente</option>
+        <option value="collected">Encontradas por último</option>
+      </select>
+    </label>
     <p role="status" id="jobs-status"></p>
     <a id="empty" href="#busca" hidden>Buscar vagas</a>
     <div class="columns">

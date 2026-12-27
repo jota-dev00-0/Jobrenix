@@ -15,6 +15,7 @@ function save(key, value) {
 let profile, job, draftId, approvedJob;
 let exportId = read(exportKey);
 let searched = false;
+let currentSearchId = null;
 let revision = 0;
 const tabs = [...document.querySelectorAll("nav a")];
 
@@ -264,11 +265,25 @@ function refresh() {
   }, () => version === listVersion);
 }
 $("refresh").onclick = refresh;
+$("job-order").onchange = () => {
+  if (!currentSearchId) return;
+  const searchId = currentSearchId;
+  run("order", "jobs-status", "Ordenando vagas…", async () => {
+    const data = await api("/jobs/search-session/" + encode(searchId) +
+      "?mode=" + encode($("job-order").value));
+    if (searchId !== currentSearchId) return;
+    showJobs(data.jobs, job?.id);
+    $("jobs-status").textContent = "Ordem atualizada sem nova busca.";
+  });
+};
 
 $("form-search").onsubmit = event => {
   event.preventDefault();
   const payload = Object.fromEntries(new FormData(event.target));
   payload.limit = Number(payload.limit);
+  payload.days = payload.days ? Number(payload.days) : null;
+  payload.hide_unknown = payload.hide_unknown === "true";
+  if (profile?.confirmed) payload.profile_id = profile.id;
   payload.technologies = payload.technologies.split(",").map(t => t.trim()).filter(Boolean);
   if (payload.sources) payload.sources = [payload.sources];
   else delete payload.sources;
@@ -277,8 +292,12 @@ $("form-search").onsubmit = event => {
     const data = await api("/jobs/discover", payload);
     listVersion++;
     searched = true;
+    currentSearchId = data.search_id || null;
+    $("job-order").disabled = !currentSearchId;
+    $("job-order").value = profile?.confirmed ? "relevance" : "recent";
     $("sources").replaceChildren();
     add($("sources"), "strong", "Última busca · Encontradas — " + data.total_found + " · Salvas — " + data.total_persisted);
+    if (data.discarded_by_date) add($("sources"), "p", "Descartadas pelo período — " + data.discarded_by_date);
     for (const s of data.sources || []) {
       const message = s.status === "error" ? "Falha na consulta. Tente novamente." :
         s.status === "skipped" ? (s.configured ? "Consulta ignorada" : "Fonte não configurada") :

@@ -226,3 +226,15 @@ def test_remote_discovery_and_reorder(monkeypatch):
     listed = public.get("/api/jobs/list", params={"workspace_id": workspace})
     assert [job["id"] for job in listed.json()["jobs"]] == ["search-one"]
     repo.close()
+
+
+def test_date_order_ui():
+    public = TestClient(app, base_url="http://localhost")
+    html = public.get("/").text
+    script = public.get("/ui/app.js").text
+    for value in ("1", "3", "7", "14", "30"):
+        assert f'<option value="{value}">' in html
+    assert '<option value="">Qualquer data</option>' in html
+    assert 'id="job-order"' in html
+    assert '"/jobs/search-session/"' in script
+    assert 'data.discarded_by_date' in script
