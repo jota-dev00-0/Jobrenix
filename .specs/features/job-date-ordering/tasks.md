@@ -110,7 +110,7 @@ T5 -> T6
 
 **What**: Expor resultados por busca conforme o design aprovado.
 **Where**: `services/job_service/search_api.py`
-**Depends on**: T4
+**Depends on**: T3, T4
 **Requirement**: DATE-08, DATE-13
 
 **Done when**:
