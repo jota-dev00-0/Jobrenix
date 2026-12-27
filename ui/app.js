@@ -287,6 +287,21 @@ for (const control of document.querySelectorAll('input[name="job-input"]')) {
   };
 }
 
+$("manual-resolve").onclick = () => {
+  run("manual-resolve", "manual-status", "Consultando link…", async () => {
+    const data = await api("/jobs/resolve-url", {url: $("manual-url").value.trim()});
+    if (data.preview) {
+      $("manual-title").value = data.preview.title || "";
+      $("manual-company").value = data.preview.company || "";
+      $("manual-description").value = data.preview.description || "";
+      $("manual-status").textContent = "Vaga encontrada. Revise os campos antes de salvar.";
+    } else {
+      $("manual-description").focus();
+      $("manual-status").textContent = data.reason || "Cole a descrição da vaga.";
+    }
+  });
+};
+
 $("manual-job-form").onsubmit = event => {
   event.preventDefault();
   run("manual", "manual-status", "Salvando vaga…", async () => {

@@ -124,6 +124,8 @@ def test_manual_job_ui():
     assert 'value="manual"' in html
     assert 'id="manual-match"' in html
     assert 'id="manual-history"' in html
+    assert 'id="manual-resolve"' in html
+    assert '"/jobs/resolve-url"' in script
     assert '"/jobs/history"' in script
     assert '"/jobs/manual"' in script
     assert '"/jobs/match"' in script

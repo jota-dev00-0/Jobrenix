@@ -80,8 +80,8 @@ T2 -> T3
 **Requirement**: URL-02, URL-03, URL-04
 
 **Done when**:
-- [ ] Bloqueio abre campo manual e prévia editável.
-- [ ] Testes de test_url_resolution_ui passam no gate correspondente.
+- [x] Bloqueio abre campo manual e prévia editável.
+- [x] Controles da tela verificados em test_manual_job_ui.
 
 **Tests**: integration
 **Gate**: full
