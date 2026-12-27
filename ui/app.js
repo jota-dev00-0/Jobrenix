@@ -279,6 +279,68 @@ $("form-search").onsubmit = event => {
   });
 };
 
+for (const control of document.querySelectorAll('input[name="job-input"]')) {
+  control.onchange = () => {
+    const manual = document.querySelector('input[name="job-input"]:checked')?.value === "manual";
+    $("manual-job-form").hidden = !manual;
+    $("manual-match").hidden = !manual || !job || job.source !== "manual";
+  };
+}
+
+$("manual-job-form").onsubmit = event => {
+  event.preventDefault();
+  run("manual", "manual-status", "Salvando vaga…", async () => {
+    const data = await api("/jobs/manual", {
+      title: $("manual-title").value.trim(),
+      company: $("manual-company").value.trim(),
+      description: $("manual-description").value.trim(),
+      source_url: $("manual-url").value.trim() || null,
+    });
+    job = data.job;
+    resetReview();
+    $("manual-match").hidden = false;
+    const context = $("context");
+    context.replaceChildren();
+    jobHeading(context, job);
+    $("manual-status").textContent = "Vaga salva no histórico. Você pode ver o cruzamento ou gerar o currículo.";
+    sync();
+  });
+};
+
+$("manual-history").onclick = () => {
+  run("manual-history", "manual-status", "Carregando histórico…", async () => {
+    const data = await api("/jobs/history");
+    const root = $("manual-history-list");
+    root.replaceChildren();
+    for (const item of data.jobs.filter(candidate => candidate.source === "manual")) {
+      const button = add(root, "button", [item.title, item.company].filter(Boolean).join(" · "));
+      button.onclick = () => {
+        job = item;
+        resetReview();
+        $("manual-match").hidden = false;
+        const context = $("context");
+        context.replaceChildren();
+        jobHeading(context, job);
+        sync();
+      };
+    }
+  });
+};
+
+$("manual-match").onclick = () => {
+  run("manual-match", "manual-status", "Comparando perfil e vaga…", async () => {
+    const data = await api("/jobs/match", {job_id: job.id, profile_id: profile.id});
+    const assessment = data.assessment;
+    const panel = $("manual-assessment");
+    panel.replaceChildren();
+    add(panel, "p", `Cobertura de evidências ${Math.round(assessment.coverage * 100)}%`);
+    list(panel, "Atendidos", assessment.matched.map(item => item.requirement));
+    list(panel, "Lacunas", assessment.gaps.map(item => item.requirement));
+    list(panel, "Justificativas", assessment.justifications);
+    if (assessment.message) add(panel, "p", assessment.message);
+  });
+};
+
 $("generate").onclick = () => {
   resetReview();
   const version = revision;

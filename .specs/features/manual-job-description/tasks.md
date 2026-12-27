@@ -139,13 +139,13 @@ T6 -> T7
 ### T7: Adicionar entrada manual à tela
 
 **What**: Adicionar entrada manual à tela conforme o design aprovado.
-**Where**: `ui/app.js`
+**Where**: `ui/app.js`, `ui/index.html`, `docker-compose.yml`, `README.md`, `tests/integration/test_manual_job_description.py`
 **Depends on**: T6
 **Requirement**: JOB-01, JOB-04, JOB-05
 
 **Done when**:
-- [ ] Tela permite preencher, cruzar e gerar com vaga manual.
-- [ ] Testes de test_manual_job_ui passam no gate correspondente.
+- [x] Tela permite preencher, cruzar e gerar com vaga manual.
+- [x] Testes de test_manual_job_ui passam no gate correspondente. Teste de integração da tela e aprovação de currículo aprovados.
 
 **Tests**: integration
 **Gate**: full

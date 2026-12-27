@@ -1,4 +1,25 @@
 services:
+  job-service-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: job_service
+      POSTGRES_USER: job_service
+      POSTGRES_PASSWORD: ${JOB_SERVICE_DATABASE_PASSWORD:?Defina JOB_SERVICE_DATABASE_PASSWORD}
+    volumes:
+      - job_service_data:/var/lib/postgresql/data
+  job-service:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - ./:/app:ro
+    command: sh -c "pip install --no-cache-dir fastapi uvicorn sqlalchemy psycopg[binary] httpx && uvicorn job_service.app:create_app --factory --app-dir services --host 0.0.0.0 --port 8001"
+    environment:
+      JOB_SERVICE_API_KEY: ${JOB_SERVICE_API_KEY:?Defina JOB_SERVICE_API_KEY}
+      JOB_SERVICE_DATABASE_URL: postgresql+psycopg://job_service:${JOB_SERVICE_DATABASE_PASSWORD}@job-service-db:5432/job_service
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - job-service-db
   postgres:
     image: pgvector/pgvector:pg16
     container_name: jobrenix-postgres
@@ -16,4 +37,5 @@ services:
       timeout: 5s
       retries: 10
 volumes:
+  job_service_data:
   pgdata:

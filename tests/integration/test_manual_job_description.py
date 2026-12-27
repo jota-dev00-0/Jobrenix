@@ -104,4 +104,27 @@ def test_remote_job_draft(monkeypatch):
     assert generated.json()["job_id"] == identity
     assert generated.json()["job_url"] is None
     assert generated.json()["draft"]["content"]["target_role"] == "Dev"
+    assert generated.json()["validation"]["ok"] is True
+    approved = public.post("/api/applications/approve", json={
+        "workspace_id": workspace, "draft_id": generated.json()["draft_id"],
+    })
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["job_id"] == identity
+    assert {item["format"] for item in approved.json()["exports"]} == {"md", "pdf", "docx"}
     repo.close()
+
+
+def test_manual_job_ui():
+    public = TestClient(app, base_url="http://localhost")
+    html = public.get("/").text
+    script = public.get("/ui/app.js").text
+    for field in ("manual-title", "manual-company", "manual-description", "manual-url"):
+        assert f'id="{field}"' in html
+    assert 'value="search" checked' in html
+    assert 'value="manual"' in html
+    assert 'id="manual-match"' in html
+    assert 'id="manual-history"' in html
+    assert '"/jobs/history"' in script
+    assert '"/jobs/manual"' in script
+    assert '"/jobs/match"' in script
+    assert '"/drafts/generate"' in script

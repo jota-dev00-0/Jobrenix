@@ -165,3 +165,17 @@ Documentados em `.specs/features/jobrenix-mvp/spec.md` (SC-001 a SC-007) e cober
 
 ---
 Projeto desenvolvido localmente, sem servidor remoto nem deploy SaaS no escopo do MVP.
+
+### Serviço independente de vagas
+
+Defina `JOB_SERVICE_API_KEY` com uma chave aleatória e
+`JOB_SERVICE_DATABASE_PASSWORD` com uma senha própria. A API local do Jobrenix
+usa a mesma `JOB_SERVICE_API_KEY` e `JOB_SERVICE_BASE_URL=http://127.0.0.1:8001`.
+Inicie o serviço e seu banco dedicado com `docker compose up -d job-service`.
+O serviço usa a porta local 8001 e guarda as vagas no banco `job_service`.
+
+Para copiar vagas existentes, execute explicitamente
+`PYTHONPATH=services python -m job_service.migrate --source-url ... --destination-url ...`
+com URLs de bancos distintos. A cópia lê a origem em transação somente leitura,
+preserva IDs e workspaces e recusa conflitos no destino. Teste primeiro com
+bancos isolados. A migração do banco real exige autorização específica.

@@ -86,6 +86,23 @@
   </section>
   <section id="view-rascunho" hidden>
     <h2>Revisão do currículo</h2>
+    <fieldset>
+      <legend>Origem da vaga</legend>
+      <label><input type="radio" name="job-input" value="search" checked> Usar vaga da busca</label>
+      <label><input type="radio" name="job-input" value="manual"> Colar descrição ou link</label>
+    </fieldset>
+    <form id="manual-job-form" hidden>
+      <label>Cargo <input id="manual-title" required maxlength="256"></label>
+      <label>Empresa <input id="manual-company" required maxlength="256"></label>
+      <label>Link da vaga, opcional <input id="manual-url" type="url"></label>
+      <label>Descrição <textarea id="manual-description" required></textarea></label>
+      <button type="submit">Salvar vaga</button>
+      <p role="status" id="manual-status"></p>
+    </form>
+    <button id="manual-history" type="button">Histórico de vagas avulsas</button>
+    <div id="manual-history-list"></div>
+    <button id="manual-match" type="button" hidden>Ver cruzamento</button>
+    <div id="manual-assessment" role="status"></div>
     <div id="context"></div>
     <button id="generate" disabled>Gerar rascunho</button>
     <p role="status" id="draft-status"></p>
