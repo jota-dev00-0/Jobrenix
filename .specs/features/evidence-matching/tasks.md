@@ -83,8 +83,8 @@ T5 -> T6
 **Requirement**: MATCH-06
 
 **Done when**:
-- [ ] Similaridade sem evidência não comprova competência.
-- [ ] Testes de test_embedding_evidence passam no gate correspondente.
+- [x] Similaridade sem evidência não comprova competência.
+- [x] Testes de test_embedding_evidence passam no gate correspondente.
 
 **Tests**: unit
 **Gate**: quick

@@ -25,3 +25,14 @@ def test_heading_requirements():
     empty = extract_requirements("Sobre a empresa: equipe de tecnologia")
     assert empty.required == [] and empty.preferred == []
     assert not empty.available and empty.message == "análise indisponível"
+
+
+def test_embedding_evidence():
+    from job_service.matching import match_evidence
+
+    assert not match_evidence("Kubernetes", [], similarity=lambda a, b: 1.0).matched
+    result = match_evidence(
+        "desenvolvimento de APIs", ["criei interfaces de programação"], similarity=lambda a, b: 0.9
+    )
+    assert result.matched and result.reason == "criei interfaces de programação"
+    assert not match_evidence("Docker", ["Python"], similarity=lambda a, b: 0.2).matched
