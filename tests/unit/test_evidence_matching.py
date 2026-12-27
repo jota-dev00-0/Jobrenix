@@ -44,7 +44,8 @@ def test_evidence_coverage(tmp_path):
 
     config = tmp_path / "matching.yaml"
     config.write_text(
-        "weights:\n  required_skill: 4\n  nice_to_have: 1\n  role: 2\n  seniority: 1\n  work_model: 1\n"
+        "weights:\n  required_skill: 4\n  nice_to_have: 1\n"
+        "  role: 2\n  seniority: 1\n  work_model: 1\n"
     )
     score = score_job(
         Requirements(required=["Java"], preferred=["Docker"], available=True),

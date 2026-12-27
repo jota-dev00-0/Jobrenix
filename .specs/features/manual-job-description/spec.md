@@ -15,7 +15,7 @@ Quem tem uma descrição fora da busca precisa cruzá-la com o perfil e gerar um
 
 | Feature | Reason |
 | --- | --- |
-| Leitura automática de links | Depende da amostra de cinco links. |
+| Leitura automática de links | Cancelada pelo usuário nesta entrega. |
 | Busca e indexação | O fluxo existente permanece disponível. |
 
 ## Assumptions & Open Questions
@@ -24,10 +24,10 @@ Quem tem uma descrição fora da busca precisa cruzá-la com o perfil e gerar um
 | --- | --- | --- | --- |
 | Histórico | Guardar vagas avulsas fora da lista de busca | user: "Guardar fora da lista de busca (recomendado)" | y |
 | Gupy e Indeed | Pedir texto até haver permissão clara | user: "Pedir texto até haver permissão clara (recomendado)" | y |
-| Amostra de links | Usar cinco links fornecidos pelo usuário | user: "Reduza isso para apenas 5 links, seja mais economico o possivel" | y |
+| Amostra de links | Cancelada | user: "Nao precisa, esquece essa etapa" | y |
 | Referência de matching | Usar vagas ordenadas pelo usuário | user: "Vou fornecer vagas ordenadas para referência" | y |
 
-**Open questions:** none — decisões registradas; amostras de referência ainda serão fornecidas.
+**Open questions:** none — decisões registradas; referência de matching ainda será fornecida.
 
 ## User Stories
 

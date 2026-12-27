@@ -165,13 +165,13 @@ Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_d
 Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_manual.py::test_manual_job_lifecycle`
 
 **C4** - WHEN o usuário solicita POST /jobs/match para uma vaga manual e um perfil confirmado THEN the system SHALL mostrar requisitos atendidos, lacunas e justificativas sem gerar currículo. (JOB-04, AC 4)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_routes`
 
 **C5** - WHEN o usuário gera currículo para job_id manual THEN the system SHALL permitir a revisão e aprovação pelo fluxo existente. (JOB-05, AC 5)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_remote_job_draft`
 
 **C6** - The system SHALL excluir vagas de origem manual da lista de resultados da busca e mantê-las no histórico. (JOB-06, AC 6)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_routes`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_manual.py::test_manual_job_lifecycle`
 
 ## Handoff
 

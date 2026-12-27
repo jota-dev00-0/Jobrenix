@@ -92,16 +92,16 @@ T2 -> T3
 Os seletores abaixo são nomes planejados de testes a criar junto de cada tarefa.
 
 **C1** - WHEN o usuário informa um link indexado em POST /jobs/resolve-url THEN the system SHALL retornar a prévia da vaga salva sem criar outra vaga. (URL-01, AC 1)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_indexed_url_preview`
+Proof: `python3 .specs/run_test_gate.py test tests/job_service/test_url_resolution.py::test_resolve_url_contract`
 
 **C2** - IF o domínio está bloqueado THEN the system SHALL pedir o texto com o motivo na mesma tela. (URL-02, AC 2)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_url_resolution_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
 
 **C3** - IF a leitura não retorna dados THEN the system SHALL oferecer o campo de descrição com o motivo. (URL-03, AC 3)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_url_resolution_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
 
 **C4** - WHEN uma prévia é retornada THEN the system SHALL permitir corrigir cargo, empresa e descrição antes de salvar. (URL-04, AC 4)
-Proof: `python3 .specs/run_test_gate.py test tests/integration/test_job_url_resolution.py::test_url_resolution_ui`
+Proof: `python3 .specs/run_test_gate.py test tests/integration/test_manual_job_description.py::test_manual_job_ui`
 
 ## Handoff
 
